@@ -1,0 +1,10 @@
+node_modules
+dist
+server-dist
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage
+.git
+docs/eval-report.md

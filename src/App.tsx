@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { InputSource, Language, Mode } from './engine';
+import { useSession } from './app/useSession';
+import { useConfig } from './app/useConfig';
+import { UI } from './app/ui';
+import { ModeBadge } from './components/ui';
+import { micReducer } from './voice/micMachine';
+import { webSpeechSTT } from './voice/webspeech';
+import { speak, stopSpeaking, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from './voice/tts';
+import { DEMO_SCRIPT } from './demo/script';
+import { Home } from './screens/Home';
+import { Conversation } from './screens/Conversation';
+import { Household } from './screens/Household';
+import { Documents } from './screens/Documents';
+import { Review } from './screens/Review';
+import { Complete } from './screens/Complete';
+
+type Screen = 'home' | 'chat' | 'family' | 'docs' | 'review' | 'draft';
+
+const readPref = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
+const writePref = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+
+export default function App() {
+  const { state, messages, last, start, send, reset, thinking } = useSession();
+  const { config, liveAvailable } = useConfig();
+  const [homeLang, setHomeLang] = useState<Language>(() => readPref('hs.lang', 'hi'));
+  const [screen, setScreen] = useState<Screen>('home');
+  const [muted, setMuted] = useState<boolean>(() => readPref('hs.muted', false));
+  const [dark, setDark] = useState<boolean>(() => readPref('hs.dark', typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches));
+  const [mic, micDispatch] = useReducer(micReducer, 'idle');
+  const [interim, setInterim] = useState('');
+  const [sttFailures, setSttFailures] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [noVoice, setNoVoice] = useState<Language | null>(null);
+  const [voiceInfo, setVoiceInfo] = useState<VoiceInfo>(null);
+  const [demoStep, setDemoStep] = useState(0);
+  const [demoAuto, setDemoAuto] = useState(false);
+  const listenRef = useRef<{ stop: () => void } | null>(null);
+  const voiceSupported = webSpeechSTT.supported();
+
+  const lang: Language = state?.language ?? homeLang;
+  const mode: Mode = state?.mode ?? (liveAvailable ? 'live' : 'nokey');
+  const t = UI[lang];
+
+  useEffect(() => { writePref('hs.lang', homeLang); }, [homeLang]);
+  useEffect(() => { writePref('hs.muted', muted); }, [muted]);
+  useEffect(() => {
+    writePref('hs.dark', dark);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14140F' : '#FFFFEB');
+  }, [dark]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  // iPhone Safari doesn't shrink 100dvh for the on-screen keyboard; follow the visual viewport instead.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const fit = () => {
+      document.documentElement.style.setProperty('--app-h', `${vv.height}px`);
+      if (vv.offsetTop > 0) window.scrollTo(0, 0);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+  }, []);
+
+  const say = useCallback(async (text: string, l: Language) => {
+    if (muted || !ttsSupported()) { micDispatch({ type: 'PROCESSED', willSpeak: false }); return; }
+    micDispatch({ type: 'PROCESSED', willSpeak: true });
+    setSpeaking(true);
+    const result = await speak(text, l);
+    setSpeaking(false);
+    if (result === 'no_voice') setNoVoice(l);
+    else if (result === 'spoken') { setNoVoice(null); setVoiceInfo(lastVoice); }
+    micDispatch({ type: 'SPOKEN' });
+  }, [muted]);
+
+  const handleSend = useCallback(async (text: string, source: InputSource, label?: string, display?: string) => {
+    if (!muted) primeSpeech(); // must run inside the tap on iPhone
+    stopSpeaking();
+    const r = await send(text, source, { label, display });
+    if (r) {
+      // Language may have just changed; speak in the response's language.
+      const nextLang: Language = /[ऀ-ॿ]/.test(r.text) ? 'hi' : 'en';
+      void say(r.text, nextLang);
+      if (r.stage === 'complete' && source !== 'demo') setTimeout(() => setScreen('draft'), 1200);
+    }
+  }, [send, say, muted]);
+
+  const onMic = useCallback(() => {
+    if (mic === 'listening' || mic === 'requesting_permission') {
+      micDispatch({ type: 'TAP' });
+      listenRef.current?.stop();
+      return;
+    }
+    stopSpeaking(); // barge-in
+    setSpeaking(false);
+    micDispatch({ type: 'TAP' });
+    listenRef.current = webSpeechSTT.listen(lang, {
+      onStart: () => micDispatch({ type: 'STARTED' }),
+      onInterim: (x) => setInterim(x),
+      onFinal: (x) => { setInterim(''); setSttFailures(0); micDispatch({ type: 'FINAL' }); handleSend(x, 'voice'); },
+      onError: (e) => { setInterim(''); if (e !== 'aborted') setSttFailures((n) => n + 1); micDispatch({ type: 'ERROR', error: e }); },
+      onEnd: () => micDispatch({ type: 'END' }),
+    });
+  }, [mic, lang, handleSend]);
+
+  const beginSession = (m: Mode) => {
+    if (!muted) primeSpeech(); // unlocks speech on iPhone: must run inside the tap
+    const r = start(homeLang, m);
+    setScreen('chat');
+    setDemoStep(0);
+    setDemoAuto(false);
+    setSttFailures(0);
+    micDispatch({ type: 'RESET' });
+    void say(r.text, homeLang);
+  };
+
+  const demoNext = useCallback(() => {
+    if (!state || state.mode !== 'demo' || demoStep >= DEMO_SCRIPT.length) return;
+    const beat = DEMO_SCRIPT[demoStep];
+    setDemoStep((n) => n + 1);
+    handleSend(beat.utterance, 'demo', beat.label[state.language]);
+  }, [state, demoStep, handleSend]);
+
+  useEffect(() => {
+    if (!demoAuto || speaking || demoStep >= DEMO_SCRIPT.length) return;
+    const id = setTimeout(demoNext, 1600);
+    return () => clearTimeout(id);
+  }, [demoAuto, speaking, demoStep, demoNext]);
+
+  // Back to the home screen. Keeps the session, so Home shows "Continue".
+  const goHome = () => {
+    stopSpeaking();
+    setSpeaking(false);
+    listenRef.current?.stop();
+    setDemoAuto(false);
+    micDispatch({ type: 'RESET' });
+    setScreen('home');
+  };
+  // Starting a new session from Home replaces the current one, so confirm first.
+  const confirmNew = (m: Mode) => {
+    if (state) { if (!window.confirm(t.resetConfirm)) return; reset(); }
+    beginSession(m);
+  };
+
+  const themeButton = (
+    <button onClick={() => setDark(!dark)} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={dark ? t.lightMode : t.darkMode} title={dark ? t.lightMode : t.darkMode}>{dark ? '☀️' : '🌙'}</button>
+  );
+
+  if (!state || screen === 'home') {
+    return (
+      <div className="relative mx-auto min-h-full max-w-md bg-cream">
+        <div className="pt-safe absolute right-3 top-3">{themeButton}</div>
+        <Home lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
+          onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
+          onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
+      </div>
+    );
+  }
+
+  const tabs: Array<[Screen, string]> = [['chat', t.tabs.chat], ['family', t.tabs.family], ['docs', t.tabs.docs], ['review', t.tabs.review]];
+  const lastBot = [...messages].reverse().find((m) => m.role === 'bot');
+
+  return (
+    <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
+      <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 print:hidden">
+        <div className="flex items-center gap-2">
+        <button onClick={goHome} className="flex h-11 min-w-0 items-center gap-1.5 rounded-xl bg-ink pl-2.5 pr-3 text-sm font-semibold text-cream" aria-label={t.home} title={t.home}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
+          <span className="truncate">{t.home}</span>
+        </button>
+        <div className="flex-1" />
+        <button onClick={() => handleSend(lang === 'hi' ? 'english mein' : 'hindi mein', 'button')} className="grid h-11 min-w-11 place-items-center rounded-lg border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
+        <button onClick={() => { if (!muted) stopSpeaking(); setMuted(!muted); }} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={muted ? t.unmute : t.mute}>{muted ? '🔇' : '🔊'}</button>
+        {themeButton}
+        </div>
+        <div className="mt-1.5"><ModeBadge mode={mode} lang={lang} /></div>
+      </header>
+
+      {state.stage === 'complete' && screen !== 'draft' && (
+        <button onClick={() => setScreen('draft')} className="border-b border-ink bg-lilac py-3 text-sm font-semibold text-ink print:hidden">{t.viewDraft} →</button>
+      )}
+
+      <main className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${screen === 'draft' ? 'pb-safe' : ''}`}>
+        {screen === 'chat' && (
+          <Conversation lang={lang} messages={messages} last={last} mic={mic} interim={interim} onMic={onMic}
+            voiceSupported={voiceSupported} sttFailures={sttFailures} noVoice={noVoice} voiceInfo={voiceInfo}
+            onSend={(x, s, d) => handleSend(x, s, undefined, d)}
+            onReplay={() => lastBot && void say(lastBot.text, lang)} onStopSpeaking={() => { stopSpeaking(); setSpeaking(false); micDispatch({ type: 'SPOKEN' }); }} speaking={speaking} thinking={thinking}
+            demo={state.mode === 'demo' ? { onNext: demoNext, auto: demoAuto, toggleAuto: () => setDemoAuto(!demoAuto), done: demoStep >= DEMO_SCRIPT.length, step: demoStep, total: DEMO_SCRIPT.length } : undefined} />
+        )}
+        {screen === 'family' && <Household state={state} onSend={(x) => handleSend(x, 'button')} />}
+        {screen === 'docs' && <Documents state={state} onSend={(x) => handleSend(x, 'button')} />}
+        {screen === 'review' && <Review state={state} onConfirm={() => handleSend('haan sahi hai', 'button')} onViewDraft={() => setScreen('draft')} />}
+        {screen === 'draft' && <Complete state={state} onBack={() => setScreen('chat')} />}
+      </main>
+
+      {screen !== 'draft' && (
+        <nav className="pb-safe grid grid-cols-4 border-t border-sand-400 bg-paper print:hidden">
+          {tabs.map(([id, label]) => (
+            <button key={id} onClick={() => setScreen(id)} className={`min-h-[48px] py-2.5 text-xs font-semibold ${screen === id ? 'text-ink' : 'text-ink-muted'}`}>
+              <span className={`mx-auto mb-0.5 block h-1 w-6 rounded-full ${screen === id ? 'bg-ink' : 'bg-transparent'}`} />
+              {label}{id === 'family' && state.members.length ? ` (${state.members.length})` : ''}
+            </button>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}

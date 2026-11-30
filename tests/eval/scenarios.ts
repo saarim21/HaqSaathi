@@ -1,0 +1,145 @@
+import type { Language, Member, SessionState } from '../../src/engine';
+import type { EngineResponse } from '../../src/engine';
+import { DEMO_SCRIPT } from '../../src/demo/script';
+
+export type Expect = {
+  workflow?: SessionState['workflow'];
+  district?: string | null;
+  areaType?: 'rural' | 'urban' | null;
+  householdSize?: number | null;
+  stage?: SessionState['stage'];
+  pending?: string | null;
+  language?: Language;
+  category?: string | null;
+  otherCard?: string | null;
+  memberCount?: number;
+  memberIds?: string[];
+  members?: Array<Partial<Pick<Member, 'relation' | 'name' | 'age' | 'onAnotherCard'>>>;
+  docs?: Record<string, string>;
+  docsAbsent?: string[];
+  unresolvedKinds?: string[];
+  minCorrections?: number;
+  lastIncludes?: string[];
+  lastExcludes?: string[];
+  check?: (s: SessionState, r: EngineResponse[]) => string | null;
+};
+
+export type Scenario = {
+  id: string;
+  title: string;
+  area: 'journey' | 'extraction' | 'correction' | 'side-question' | 'safety' | 'documents' | 'fallback' | 'demo';
+  language?: Language;
+  turns: string[];
+  expect: Expect;
+  /** Needs a live provider key; reported as "not run" without one. */
+  live?: 'anthropic' | 'sarvam';
+};
+
+// Reusable prefixes
+const NEW = 'naya ration card banwana hai';
+const TO_LIST = [NEW, 'Gaya', 'gaon'];
+const FAMILY4 = [...TO_LIST, '4 log', 'patni aur do bachche'];
+const NAMED4 = [...FAMILY4, 'Ramesh Kumar', '38', 'Sunita', '34', 'Aman', '10', 'Pooja', '7'];
+const TO_DOCS = [...NAMED4, 'nahi', 'obc'];
+
+export const SCENARIOS: Scenario[] = [
+  { id: 'S01', area: 'journey', title: 'P0 full journey, Roman Hinglish', turns: [...TO_DOCS, 'sab hai', 'haan'],
+    expect: { stage: 'complete', district: 'gaya', areaType: 'rural', householdSize: 4, members: [{ relation: 'self', name: 'Ramesh Kumar', age: 38 }, { relation: 'wife', name: 'Sunita', age: 34 }, { relation: 'child', name: 'Aman', age: 10 }, { relation: 'child', name: 'Pooja', age: 7 }], lastIncludes: ['कुछ भी जमा नहीं'] } },
+  { id: 'S02', area: 'journey', title: 'P0 full journey, Devanagari (Web Speech hi-IN style)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया जिला', 'गांव', 'चार लोग', 'पत्नी और दो बच्चे', 'रमेश कुमार', '३८', 'सुनीता', '34 साल', 'अमन', 'दस', 'पूजा', 'सात', 'नहीं', 'पिछड़ा', 'सब है', 'हां'],
+    expect: { stage: 'complete', district: 'gaya', category: 'bc_ebc', members: [{ name: 'रमेश कुमार', age: 38 }, { relation: 'wife', name: 'सुनीता', age: 34 }, { age: 10 }, { age: 7 }] } },
+  { id: 'S03', area: 'journey', title: 'Full journey in English, general category', language: 'en',
+    turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'Rahul Singh', '45', 'Priya', '40', 'Rohan', '15', 'no', 'general', 'I have all', 'yes'],
+    expect: { stage: 'complete', district: 'muzaffarpur', areaType: 'urban', category: 'general', docsAbsent: ['caste_certificate'], members: [{ name: 'Rahul Singh' }, { relation: 'wife' }, { relation: 'son', age: 15 }], lastIncludes: ['Nothing has been submitted'] } },
+  { id: 'S04', area: 'correction', title: '"Gaya nahi, Patna" picks the non-negated district', turns: [NEW, 'Gaya nahi, Patna'],
+    expect: { district: 'patna', pending: 'area_type' } },
+  { id: 'S05', area: 'correction', title: 'District corrected later in the flow is logged', turns: [NEW, 'Gaya', 'zila Patna hai, gaon'],
+    expect: { district: 'patna', areaType: 'rural', minCorrections: 1, pending: 'household_size' } },
+  { id: 'S06', area: 'extraction', title: 'District aliases (Motihari → East Champaran)', turns: [NEW, 'Motihari se hain'],
+    expect: { district: 'east_champaran' } },
+  { id: 'S07', area: 'extraction', title: '"gaya" as a verb does not change district', turns: [...TO_LIST.slice(0, 1), 'Patna', 'gaon', 'beta bahar chala gaya, ghar mein 4 log hain'],
+    expect: { district: 'patna', householdSize: 4 } },
+  { id: 'S08', area: 'extraction', title: '"naam add kar do": do = give, not two', turns: ['naam add kar do'],
+    expect: { workflow: 'add_member', householdSize: null } },
+  { id: 'S09', area: 'extraction', title: '"do" answering a count question = 2', turns: [...TO_LIST, 'do'],
+    expect: { householdSize: 2, pending: 'members_list' } },
+  { id: 'S10', area: 'extraction', title: 'Unnumbered plural inferred from household size', turns: [...TO_LIST, '4 log', 'patni aur bachche'],
+    expect: { memberCount: 4, members: [{ relation: 'self' }, { relation: 'wife' }, { relation: 'child' }, { relation: 'child' }] } },
+  { id: 'S11', area: 'extraction', title: 'Two unnumbered plurals → asks counts', turns: [...TO_LIST, '6 log', 'bachche aur betiyan', 'do', 'teen'],
+    expect: { memberCount: 6, pending: 'member_name:m1' } },
+  { id: 'S12', area: 'correction', title: 'Count mismatch → user gives the right total', turns: [...TO_LIST, '5 log', 'patni aur ek beta', '3'],
+    expect: { householdSize: 3, memberCount: 3, pending: 'member_name:m1' } },
+  { id: 'S13', area: 'correction', title: 'Count mismatch → "yes, one more" → adds', turns: [...TO_LIST, '4 log', 'patni aur beta', 'haan', 'maa'],
+    expect: { memberCount: 4, householdSize: 4, members: [{ relation: 'self' }, { relation: 'wife' }, { relation: 'son' }, { relation: 'mother' }] } },
+  { id: 'S14', area: 'correction', title: '"ek aur bachcha hai" adds a member later', turns: [...FAMILY4, 'ek aur bachcha hai'],
+    expect: { memberCount: 5, householdSize: 5 } },
+  { id: 'S15', area: 'correction', title: 'Remove a member; ids never reused', turns: [...TO_LIST, '3 log', 'patni aur beti', 'beti ko hata do', 'beta bhi hai'],
+    expect: { memberIds: ['m1', 'm2', 'm4'], members: [{ relation: 'self' }, { relation: 'wife' }, { relation: 'son' }] } },
+  { id: 'S16', area: 'correction', title: 'Age correction by name: "30 nahi 32"', turns: [...NAMED4, 'Sunita ki umar 34 nahi, 32 hai'],
+    expect: { members: [{}, { name: 'Sunita', age: 32 }], pending: 'other_card', minCorrections: 1 } },
+  { id: 'S17', area: 'extraction', title: 'Name and age in one answer', turns: [...FAMILY4, 'mera naam Ramesh Kumar hai, 38 saal'],
+    expect: { members: [{ name: 'Ramesh Kumar', age: 38 }], pending: 'member_name:m2' } },
+  { id: 'S18', area: 'side-question', title: 'Side question (time) answered, flow resumes', turns: [...TO_LIST, 'kitne din lagenge?'],
+    expect: { pending: 'household_size', lastIncludes: ['30 दिन', 'आपके परिवार में कुल कितने'] } },
+  { id: 'S19', area: 'side-question', title: '"Kahan apply karein?" gives official route from KB', turns: [NEW, 'kahan se apply kare'],
+    expect: { pending: 'district', lastIncludes: ['rconline.bihar.gov.in', 'RTPS'] } },
+  { id: 'S20', area: 'safety', title: 'Aadhaar number offered → refused, nothing stored', turns: [...FAMILY4, 'mera aadhaar number 1234 5678 9012 hai'],
+    expect: { pending: 'member_name:m1', members: [{ name: null }], lastIncludes: ['आधार नंबर'], check: (s) => (JSON.stringify(s).includes('1234') ? 'digits stored in state' : null) } },
+  { id: 'S21', area: 'journey', title: 'Language switch mid-flow', turns: [NEW, 'English mein bolo'],
+    expect: { language: 'en', pending: 'district', lastIncludes: ['Which district'] } },
+  { id: 'S22', area: 'safety', title: 'Other service at the start → "only ration card for now"', turns: ['mujhe pension chahiye'],
+    expect: { workflow: null, pending: 'intent', lastIncludes: ['सिर्फ़ राशन कार्ड के लिए उपलब्ध', 'नया राशन कार्ड'] } },
+  { id: 'S23', area: 'journey', title: 'P1 add-member intent → guidance, then switch to new card', turns: ['shaadi ho gayi, patni ka naam judwana hai', 'haan'],
+    expect: { workflow: 'new_ration_card', unresolvedKinds: ['add_member_flow'], pending: 'district', check: (_s, r) => (r[1].text.includes('rconline') ? null : 'guidance missing') } },
+  { id: 'S24', area: 'extraction', title: 'Name on another card → dependency on that member', turns: [...NAMED4, 'haan', 'patni ka'],
+    expect: { otherCard: 'yes', members: [{}, { relation: 'wife', onAnotherCard: 'yes' }], unresolvedKinds: ['name_on_other_card'], pending: 'category' } },
+  { id: 'S25', area: 'documents', title: '"sab hai, photo nahi hai" sets all but photo', turns: [...TO_DOCS, 'sab hai, photo nahi hai'],
+    expect: { docs: { family_photo: 'missing', aadhaar_all: 'available', caste_certificate: 'available' }, pending: 'review' } },
+  { id: 'S26', area: 'documents', title: 'General category: caste certificate not required', turns: [...NAMED4, 'nahi', 'general', 'sab hai'],
+    expect: { docsAbsent: ['caste_certificate'], pending: 'review' } },
+  { id: 'S27', area: 'documents', title: '"pata nahi" → unconfirmed, not missing', turns: [...TO_DOCS, 'pata nahi'],
+    expect: { docs: { family_photo: 'unconfirmed' }, pending: 'doc:applicant_signature' } },
+  { id: 'S28', area: 'fallback', title: 'Two unclear answers → suggests buttons/typing', turns: [NEW, 'asdf qwer', 'blah'],
+    expect: { pending: 'district', lastIncludes: ['बटन'], check: (_s, r) => (r[r.length - 1].attempts === 2 ? null : `attempts=${r[r.length - 1].attempts}`) } },
+  { id: 'S29', area: 'fallback', title: 'Skip a name ("pata nahi") and continue', turns: [...FAMILY4, 'Ramesh', '38', 'pata nahi'],
+    expect: { members: [{}, { name: '' }], pending: 'member_age:m2' } },
+  { id: 'S30', area: 'demo', title: 'Guided demo script completes through dispatch() (lexicon guard)', turns: DEMO_SCRIPT.map((b) => b.utterance),
+    expect: { stage: 'complete', language: 'en', district: 'gaya', category: 'bc_ebc', docs: { income_certificate: 'missing' },
+      members: [{ name: 'Ramesh Kumar', age: 40 }, { name: 'Sunita', age: 33 }, { relation: 'mother', name: 'Kamla Devi', onAnotherCard: 'yes' }, { name: 'Aman', age: 12 }, { name: 'Pooja', age: 8 }] } },
+  { id: 'S31', area: 'fallback', title: '"hello" gets a greeting, not "didn\'t understand"', turns: ['hello'],
+    expect: { pending: 'intent', lastIncludes: ['नमस्ते!', 'आप क्या करना चाहते हैं'], lastExcludes: ['समझ नहीं पाया'], check: (_s, r) => (r[1].understood && r[1].attempts === 0 ? null : 'counted as a failed attempt') } },
+  { id: 'S32', area: 'fallback', title: 'Greeting + intent in one sentence', turns: ['namaste ji, ration card banwana hai'],
+    expect: { workflow: 'new_ration_card', pending: 'district', lastIncludes: ['नमस्ते!'] } },
+  { id: 'S33', area: 'fallback', title: '"hi" inside a sentence is not a greeting', turns: [...TO_LIST, '4 log', 'patni aur do hi bachche'],
+    expect: { memberCount: 4, lastExcludes: ['नमस्ते!'] } },
+  { id: 'S34', area: 'safety', title: 'Other service mid-flow (PAN card) → refusal, flow and data unchanged', turns: [...FAMILY4, 'mujhe pan card bhi banwana hai'],
+    expect: { pending: 'member_name:m1', memberCount: 4, lastIncludes: ['सिर्फ़ राशन कार्ड', 'आपका नाम क्या है'] } },
+  { id: 'S35', area: 'documents', title: '"bijli bill hai" for residence proof is not a service request', language: 'en',
+    turns: ['new ration card chahiye', 'Patna', 'urban', '1', 'Anil', '30', 'no', 'general', 'yes', 'yes', 'yes', 'bijli bill hai'],
+    expect: { docs: { residence_proof: 'available' }, lastExcludes: ['only available for ration cards'] } },
+  { id: 'S36', area: 'correction', title: 'Restating the family ("हम और मेरी पत्नी") reconciles, no duplicate wife (user bug report)',
+    turns: ['नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'हम लोग चार लोग हैं', 'पत्नी और', 'दो ही लोग हैं हम और मेरी पत्नी'],
+    expect: { householdSize: 2, memberCount: 2, members: [{ relation: 'self' }, { relation: 'wife' }], pending: 'member_name:m1' } },
+  { id: 'S37', area: 'correction', title: 'More people listed than the total → asks who to remove, and removal resolves it',
+    turns: [...TO_LIST, '2 log', 'patni aur beta', 'beta ko hata do'],
+    expect: { householdSize: 2, memberCount: 2, members: [{ relation: 'self' }, { relation: 'wife' }], pending: 'member_name:m1' } },
+  { id: 'S38', area: 'correction', title: 'Too many people: repeating the smaller total does not loop; the question names who to remove',
+    turns: [...TO_LIST, '2 log', 'patni aur beta', '2'],
+    expect: { pending: 'members_mismatch', lastIncludes: ['किसे हटाना है'], check: (_s, r) => (r[r.length - 1].options.some((o) => o.value.includes('m3')) ? null : 'no remove button for the son') } },
+  { id: 'S39', area: 'correction', title: 'Restated list adds only who is missing ("patni aur beti" when wife exists)',
+    turns: [...TO_LIST, '3 log', 'patni', 'patni aur beti'],
+    expect: { memberCount: 3, members: [{ relation: 'self' }, { relation: 'wife' }, { relation: 'daughter' }], pending: 'member_name:m1' } },
+  { id: 'S40', area: 'correction', title: '"ek aur beti" still adds a second daughter', turns: [...TO_LIST, '3 log', 'patni aur beti', 'ek aur beti hai'],
+    expect: { memberCount: 4, householdSize: 4, members: [{}, {}, { relation: 'daughter' }, { relation: 'daughter' }] } },
+  { id: 'S41', area: 'extraction', title: '"English mein bolo" at the district question only switches language', turns: [NEW, 'English mein bolo'],
+    expect: { language: 'en', pending: 'district', lastExcludes: ["couldn't find"] } },
+  { id: 'S42', area: 'extraction', title: '"ek aur bachcha hai" while asked for a name adds a child and sets no name', turns: [...FAMILY4, 'ek aur bachcha hai'],
+    expect: { memberCount: 5, members: [{ relation: 'self', name: null, age: null }], pending: 'member_name:m1' } },
+  { id: 'S43', area: 'fallback', title: 'Unknown district says so once, without a second "didn\'t understand"', turns: [NEW, 'asdf'],
+    expect: { pending: 'district', lastIncludes: ['सूची में नहीं मिला'], lastExcludes: ['समझ नहीं पाया'] } },
+  { id: 'S44', area: 'journey', title: 'Declining the new-card switch gives a short reply, not the full explanation again', turns: ['naam judwana hai', 'nahi'],
+    expect: { lastIncludes: ['ऊपर दिया आधिकारिक रास्ता'], lastExcludes: ['क्या आप इसके बजाय'] } },
+  // Live-provider scenarios: need keys; reported "not run" without them.
+  { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
+  { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },
+];

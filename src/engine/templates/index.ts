@@ -1,0 +1,156 @@
+// Words the citizen hears. Government facts come ONLY from KB facts (factById), never typed here.
+import { districtById, documentById, factById } from '../../kb';
+import { AGE_UNKNOWN, type Action, type Language, type Member, type Relation, type SessionState, type SideTopic } from '../state';
+import { calcEntitlement } from '../entitlement';
+import { documentSummary } from '../rules';
+import { hi } from './hi';
+import { en } from './en';
+
+export type Option = { label: string; value: string };
+export type Strings = typeof hi;
+
+export const strings = (lang: Language): Strings => (lang === 'hi' ? hi : en);
+
+export function relationLabel(r: Relation, lang: Language): string {
+  return strings(lang).relations[r];
+}
+
+/** "Wife", "Child 2", or the member's name once known. */
+export function memberLabel(m: Member, state: SessionState, lang: Language, preferName = true): string {
+  if (preferName && m.name) return m.name;
+  const S = strings(lang);
+  if (m.relation === 'self') return S.you;
+  const same = state.members.filter((x) => x.relation === m.relation);
+  const base = relationLabel(m.relation, lang);
+  return same.length > 1 ? `${base} ${same.indexOf(m) + 1}` : base;
+}
+
+export function districtName(id: string | null, lang: Language) {
+  const d = id ? districtById(id) : undefined;
+  return d ? (lang === 'hi' ? d.hi : d.en) : '';
+}
+
+export function questionText(q: string, state: SessionState): { text: string; options: Option[]; facts: string[] } {
+  const lang = state.language;
+  const S = strings(lang);
+  const yn = [{ label: S.yes, value: 'haan' }, { label: S.no, value: 'nahi' }];
+  const ynu = [...yn, { label: S.notSure, value: 'pata nahi' }];
+  const member = (id: string) => state.members.find((m) => m.id === id)!;
+
+  if (q === 'intent') return { text: S.q.intent, options: [{ label: S.optNewCard, value: 'naya ration card banwana hai' }, { label: S.optAddMember, value: 'naam judwana hai' }], facts: [] };
+  if (q === 'add_member_switch') return { text: S.q.addMemberSwitch, options: yn, facts: ['add_member_route', 'add_member_other_card'] };
+  if (q === 'district') return { text: S.q.district, options: [], facts: [] };
+  if (q === 'area_type') return { text: S.q.areaType, options: [{ label: S.rural, value: 'gaon' }, { label: S.urban, value: 'shahar' }], facts: ['rural_urban'] };
+  if (q === 'household_size') return { text: S.q.householdSize, options: ['1', '2', '3', '4', '5', '6'].map((n) => ({ label: n, value: n })), facts: [] };
+  if (q === 'members_list') return { text: S.q.membersList, options: [], facts: [] };
+  if (q === 'members_more') return { text: S.q.membersMore, options: [{ label: S.noOneElse, value: 'nahi' }], facts: [] };
+  if (q === 'members_mismatch') {
+    const size = state.householdSize ?? 0;
+    if (state.members.length > size) {
+      // Too many on the list: name them and offer one remove button each (by stable id).
+      const list = state.members.map((m) => memberLabel(m, state, lang)).join(', ');
+      return {
+        text: S.q.tooMany(size, state.members.length, list),
+        options: [
+          ...state.members.filter((m) => m.relation !== 'self').map((m) => ({ label: `${S.removeVerb}: ${memberLabel(m, state, lang)}`, value: `${m.id} ko hata do` })),
+          { label: S.keepAll(state.members.length), value: String(state.members.length) },
+        ],
+        facts: [],
+      };
+    }
+    return { text: S.q.membersMismatch(size, state.members.length), options: [{ label: String(state.members.length), value: String(state.members.length) }], facts: [] };
+  }
+  if (q.startsWith('group_count:')) {
+    const r = q.split(':')[1] as Relation;
+    return { text: S.q.groupCount(relationLabel(r, lang)), options: ['1', '2', '3', '4'].map((n) => ({ label: n, value: n })), facts: [] };
+  }
+  if (q.startsWith('member_name:')) {
+    const m = member(q.split(':')[1]);
+    return { text: m.relation === 'self' ? S.q.selfName : S.q.memberName(memberLabel(m, state, lang)), options: [{ label: S.skip, value: 'pata nahi' }], facts: m.relation === 'self' ? ['member_fields'] : [] };
+  }
+  if (q.startsWith('member_age:')) {
+    const m = member(q.split(':')[1]);
+    return { text: m.relation === 'self' ? S.q.selfAge : S.q.memberAge(memberLabel(m, state, lang)), options: [{ label: S.notSure, value: 'pata nahi' }], facts: [] };
+  }
+  if (q === 'other_card') return { text: S.q.otherCard, options: ynu, facts: [] };
+  if (q === 'other_card_who') return { text: S.q.otherCardWho, options: [{ label: S.notSure, value: 'pata nahi' }], facts: [] };
+  if (q === 'category') return { text: S.q.category, options: [{ label: S.cat.general, value: 'general' }, { label: S.cat.bc_ebc, value: 'obc' }, { label: S.cat.sc, value: 'sc' }, { label: S.cat.st, value: 'st' }], facts: [] };
+  if (q.startsWith('doc:')) {
+    const d = documentById(q.slice(4))!;
+    return { text: S.q.doc(d.label[lang], d.hint[lang]), options: [...ynu, { label: S.allAvailable, value: 'sab hai' }], facts: [] };
+  }
+  if (q === 'review') return { text: S.q.review(reviewSummary(state)), options: [{ label: S.yesCorrect, value: 'haan sahi hai' }, { label: S.somethingWrong, value: 'galat hai' }], facts: ['head_of_household'] };
+  return { text: S.complete, options: [], facts: [] };
+}
+
+export function reviewSummary(state: SessionState): string {
+  const lang = state.language;
+  const S = strings(lang);
+  const people = state.members.map((m) => {
+    const age = m.age === null || m.age === AGE_UNKNOWN ? '' : ` (${m.age})`;
+    return m.relation === 'self' ? `${m.name || S.you}${age}` : `${relationLabel(m.relation, lang)}: ${m.name || '—'}${age}`;
+  }).join(', ');
+  const docs = documentSummary(state);
+  return S.summaryLine({
+    district: districtName(state.location.district, lang),
+    area: state.location.areaType === 'rural' ? S.rural : S.urban,
+    count: state.members.length,
+    people,
+    ready: docs.available.length,
+    total: docs.required.length,
+  });
+}
+
+/** Short acknowledgement for applied actions, so the user hears what was understood. */
+export function ackText(actions: Action[], state: SessionState): string {
+  const lang = state.language;
+  const S = strings(lang);
+  const parts: string[] = [];
+  for (const a of actions) {
+    if (a.type === 'set_location' && a.district) parts.push(S.ack.district(districtName(a.district, lang)));
+    if (a.type === 'set_location' && a.areaType) parts.push(a.areaType === 'rural' ? S.ack.rural : S.ack.urban);
+    if (a.type === 'set_household_size') parts.push(S.ack.size(a.count));
+    if (a.type === 'remove_member') parts.push(S.ack.removed);
+    if (a.type === 'reopen_question' || (a.type === 'update_member' && (a.patch.name === null || a.patch.age === null))) parts.push(S.ack.reopened);
+    if (a.type === 'set_category') parts.push(S.ack.category(S.cat[a.value]));
+    if (a.type === 'update_member' && typeof a.patch.age === 'number' && a.patch.age !== AGE_UNKNOWN && a.patch.name === undefined) {
+      const m = state.members.find((x) => x.id === a.id);
+      if (m) parts.push(S.ack.age(memberLabel(m, state, lang), a.patch.age));
+    }
+  }
+  const added = actions.filter((a) => a.type === 'add_member');
+  if (added.length) parts.push(S.ack.added(added.map((a) => relationLabel((a as { relation: Relation }).relation, lang)).join(', ')));
+  const docs = new Set(actions.flatMap((a) => (a.type === 'set_document_status' ? [a.docId] : []))).size;
+  if (docs > 1) parts.push(S.ack.docs(docs));
+  if (actions.some((a) => a.type === 'confirm_review')) return '';
+  return parts.length ? parts.join(lang === 'hi' ? '। ' : '. ') + (lang === 'hi' ? '।' : '.') : '';
+}
+
+/** Side-question answers; every factual sentence is a KB fact. */
+export function sideAnswer(topic: SideTopic, state: SessionState): { text: string; facts: string[] } {
+  const lang = state.language;
+  const S = strings(lang);
+  const f = (id: string) => factById(id).text[lang];
+  switch (topic) {
+    case 'time': return { text: f('processing_time'), facts: ['processing_time'] };
+    case 'where': return { text: `${S.portalIntro} rconline.bihar.gov.in. ${f('offline_rtps')}`, facts: ['login_sso', 'offline_rtps'] };
+    case 'helpline': return { text: f('helpline'), facts: ['helpline'] };
+    case 'phh': return { text: f('phh_criteria'), facts: ['phh_criteria'] };
+    case 'annexure': return { text: f('annexure'), facts: ['annexure'] };
+    case 'head': return { text: f('head_of_household'), facts: ['head_of_household'] };
+    case 'privacy': return { text: S.privacy, facts: ['registration_fields'] };
+    case 'antyodaya':
+    case 'entitlement': {
+      const n = Math.max(state.members.length, state.householdSize ?? 0);
+      const phh = calcEntitlement('PHH', n);
+      return { text: `${f('entitlement')} ${n ? S.entitlementForYou(n, phh.kgPerMonth) : ''} ${S.illustrative}`.trim(), facts: ['entitlement'] };
+    }
+    case 'documents': {
+      const list = ['family_photo', 'applicant_signature', 'bank_passbook', 'residence_proof', 'aadhaar_all', 'income_certificate', 'caste_certificate']
+        .map((id) => documentById(id)!.label[lang]).join(', ');
+      return { text: S.docsList(list), facts: [] };
+    }
+    case 'help': return { text: S.help, facts: [] };
+    case 'repeat': return { text: '', facts: [] };
+  }
+}

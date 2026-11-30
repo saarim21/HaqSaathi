@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SPEECH_PROVIDER: ${SPEECH_PROVIDER:-browser}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+# No env_file key on purpose: a missing .env must never be fatal.
