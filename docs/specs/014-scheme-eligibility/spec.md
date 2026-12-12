@@ -1,6 +1,6 @@
 # 014 · Scheme eligibility check
 
-**Status:** v2 implemented · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
+**Status:** v3 implemented · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
 
 ## Goal
 A short, voice-first questionnaire that tells a household which schemes they are *likely* or *possibly* eligible for, using sourced rules, never a model's opinion.

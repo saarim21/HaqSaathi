@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import type { Language } from '@shared/engine';
-import { sourceById } from '@shared/kb';
 import {
   DONT_KNOW, askedCount, evaluateAll, matchAnswer, nextField, questionFor, stateByCode, stateCovered,
   type Answers, type Outcome, type Question, type SchemeResult,
 } from '@shared/eligibility';
 import { UI } from '@frontend/features/i18n/ui';
-import { Card, StatusChip } from '@frontend/components/ui';
+import { SchemeDetail } from './SchemeDetail';
 import { MicButton } from '@frontend/features/voice/MicButton';
 import type { MicState } from '@frontend/features/voice/micMachine';
 import { fetchMatch } from './matchClient';
@@ -58,7 +57,7 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
 
   const showFallback = sttFailures >= 2 || mic === 'error_permission_denied' || mic === 'error_unsupported' || mic === 'error_network';
 
-  if (!q) return <Results lang={lang} answers={answers} results={results} onBack={back} onRestart={() => setAnswers({})} onPrepareCard={onPrepareCard} />;
+  if (!q) return <Results lang={lang} say={say} answers={answers} results={results} onBack={back} onRestart={() => setAnswers({})} onPrepareCard={onPrepareCard} />;
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-5">
@@ -122,12 +121,14 @@ function Answer({ q, lang, onAnswer, onText }: { q: Question; lang: Language; on
   );
 }
 
-function Results({ lang, answers, results, onBack, onRestart, onPrepareCard }: { lang: Language; answers: Answers; results: SchemeResult[]; onBack: () => void; onRestart: () => void; onPrepareCard: () => void }) {
+function Results({ lang, say, answers, results, onBack, onRestart, onPrepareCard }: { lang: Language; say: Props['say']; answers: Answers; results: SchemeResult[]; onBack: () => void; onRestart: () => void; onPrepareCard: () => void }) {
   const t = UI[lang];
   const showCard = results.some((r) => r.scheme.id === 'nfsa_bihar' && r.outcome !== 'unlikely');
   const st = typeof answers.state === 'string' ? stateByCode(answers.state) : undefined;
   const list = (o: Outcome) => results.filter((r) => r.outcome === o);
   const unlikely = list('unlikely');
+  const [open, setOpen] = useState<SchemeResult | null>(null);
+  const card = (r: SchemeResult) => <ResultCard key={r.scheme.id} lang={lang} r={r} onOpen={() => setOpen(r)} />;
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-5">
       <h2 className="font-serif text-2xl font-medium text-ink">{t.schemesTitle}</h2>
@@ -139,13 +140,13 @@ function Results({ lang, answers, results, onBack, onRestart, onPrepareCard }: {
       {(['likely', 'possibly'] as const).map((o) => list(o).length > 0 && (
         <section key={o} className="flex flex-col gap-2">
           <h3 className={`text-sm font-semibold ${o === 'likely' ? 'text-brand-700' : 'text-saffron-700'}`}>{o === 'likely' ? t.likely : t.possibly} ({list(o).length})</h3>
-          {list(o).map((r) => <ResultCard key={r.scheme.id} lang={lang} r={r} />)}
+          {list(o).map(card)}
         </section>
       ))}
       {unlikely.length > 0 && (
         <details className="flex flex-col gap-2">
           <summary className="cursor-pointer py-2 text-sm font-semibold text-ink-muted">{t.unlikely} ({unlikely.length})</summary>
-          <div className="mt-2 flex flex-col gap-2">{unlikely.map((r) => <ResultCard key={r.scheme.id} lang={lang} r={r} />)}</div>
+          <div className="mt-2 flex flex-col gap-2">{unlikely.map(card)}</div>
         </details>
       )}
       {showCard && <button onClick={onPrepareCard} className="rounded-2xl border border-ink bg-lilac py-3.5 font-semibold text-ink">{t.prepareCard} →</button>}
@@ -154,30 +155,22 @@ function Results({ lang, answers, results, onBack, onRestart, onPrepareCard }: {
         <button onClick={onBack} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">← {t.back}</button>
         <button onClick={onRestart} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">↺ {t.startAgain}</button>
       </div>
+      {open && <SchemeDetail lang={lang} r={open} answers={answers} say={say} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function ResultCard({ lang, r }: { lang: Language; r: SchemeResult }) {
-  const t = UI[lang];
-  const v = r.scheme.verification;
-  const src = sourceById(v.sourceId);
-  const fieldNames = r.fields.map((f) => questionFor(f).short[lang]);
-  const needs = [...fieldNames, ...(r.extraNeed ? [r.extraNeed[lang]] : [])];
+/** Simple card (AC-18): name and one line; everything else is in the popup. */
+function ResultCard({ lang, r, onOpen }: { lang: Language; r: SchemeResult; onOpen: () => void }) {
   const st = r.scheme.state ? stateByCode(r.scheme.state) : undefined;
   return (
-    <Card className="text-sm">
-      <p className="font-semibold text-ink">{r.scheme.name[lang]}{st && <span className="ml-2 rounded bg-sand px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{st.name[lang]}</span>}</p>
-      <p className="mt-1 text-ink-soft">{r.scheme.benefit[lang]}</p>
-      {r.outcome === 'possibly' && needs.length > 0 && <p className="mt-2 text-ink">{t.dependsOn}: {needs.join('; ')}</p>}
-      {r.outcome === 'unlikely' && <p className="mt-2 text-ink-soft">{t.becauseOf}: {fieldNames.join(', ')}</p>}
-      {r.scheme.note && <p className="mt-2 text-xs text-ink-soft">ⓘ {r.scheme.note[lang]}</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-soft">
-        <StatusChip status={v.status} lang={lang} />
-        {src && <a className="py-1 underline decoration-dotted" href={src.url} target="_blank" rel="noreferrer">{t.source}: {src.title}</a>}
-        <span>{t.checkedOn} {v.lastVerified}</span>
-        <a className="py-1 font-semibold underline" href={r.scheme.applyUrl} target="_blank" rel="noreferrer">{t.officialSite} ↗</a>
-      </div>
-    </Card>
+    <button onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border border-sand-400 bg-paper p-4 text-left text-sm active:bg-lilac">
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink">{r.scheme.name[lang]}{st && <span className="ml-2 rounded bg-sand px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{st.name[lang]}</span>}</span>
+        <span className="mt-1 block text-ink-soft">{r.scheme.benefit[lang]}</span>
+      </span>
+      <span aria-hidden className="text-lg text-ink-muted">›</span>
+      <span className="sr-only">{UI[lang].tapForDetails}</span>
+    </button>
   );
 }
