@@ -56,12 +56,15 @@ const IN_PROGRESS =['ban raha', 'ban rahi', 'apply kiya', 'apply kar diya', 'ब
 
 export function extractRules(text: string, state: SessionState): Extraction {
   // Fillers out, self-corrections applied, length capped (spec 015 AC-1/2/4).
-  const toks = tokenize(cleanUtterance(text).text);
+  const cleaned = cleanUtterance(text);
+  const toks = tokenize(cleaned.text);
   const norm = toks.join(' ');
   const out: Extraction = { actions: [], side: null, affirm: false, deny: false, unsure: false, notes: [], greeting: false, otherService: false };
   if (!toks.length) return out;
   const pending = state.pending?.questionId ?? null;
   const pq = (prefix: string) => pending !== null && pending.startsWith(prefix);
+  // Self-corrected mid-answer ("Saumya, arre nahi, Shweta"): the reply says what was kept.
+  if (cleaned.corrected || (pq('member_name:') && toks.slice(1, -1).some((t) => L.NEGATE.has(t)))) out.notes.push('self_corrected');
   const push = (a: Action) => out.actions.push(a);
 
   // ---- greeting (start of utterance only) ----
@@ -295,7 +298,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
     if (!updatedIds.has(id) && !out.actions.some((a) => a.type === 'update_member' || a.type === 'set_location' || a.type === 'remove_member' || a.type === 'add_member' || a.type === 'change_language' || a.type === 'set_household_size')) {
       if (out.unsure) push({ type: 'update_member', id, patch: { name: '' } });
       else {
-        const candidate = toks.filter((t) => !L.RELATION_TOKENS.has(t) && !L.AGE_WORDS.has(t) && !/^\d+$/.test(t) && !L.AFFIRM.has(t) && !L.NEGATE.has(t));
+        const candidate = toks.filter((t) => !L.RELATION_TOKENS.has(t) && !L.AGE_WORDS.has(t) && !/^\d+$/.test(t) && !L.AFFIRM.has(t)); // readName drops "no" words and keeps what follows the last one
         const name = readName(candidate);
         const age = findNumbers(toks, { allowDo: false }).find((n) => n.value <= 120);
         if (name) push({ type: 'update_member', id, patch: age ? { name, age: age.value } : { name } });
@@ -449,6 +452,9 @@ function resolveMembers(toks: string[], members: Member[], relIdx: number[], all
 }
 
 function readName(tokens: string[]): string | null {
+  // "Saumya nahi, Shweta": the name after the last "no" wins.
+  const lastNo = tokens.map((t, i) => (L.NEGATE.has(t) ? i : -1)).filter((i) => i >= 0 && i < tokens.length - 1).pop();
+  if (lastNo !== undefined && lastNo > 0) tokens = tokens.slice(lastNo + 1);
   const words = tokens.filter((t) => !L.NAME_FILLERS.has(t) && !L.QUESTION_WORDS.has(t) && !L.AGE_WORDS.has(t) && !L.NEGATE.has(t) && findNumbers([t], { allowDo: true }).length === 0 && /^[a-z\u0900-\u097F]+$/.test(t));
   if (tokens.some((t) => L.CARD.has(t) || L.RATION.has(t))) return null; // "naam purane card par hai" is not a name
   if (words.length < 1 || words.length > 4) return null;

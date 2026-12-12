@@ -102,7 +102,7 @@ export function reviewSummary(state: SessionState): string {
 }
 
 /** Short acknowledgement for applied actions, so the user hears what was understood. */
-export function ackText(actions: Action[], state: SessionState, prevQ: string | null = null): string {
+export function ackText(actions: Action[], state: SessionState, prevQ: string | null = null, selfCorrected = false): string {
   const lang = state.language;
   const S = strings(lang);
   const parts: string[] = [];
@@ -114,9 +114,9 @@ export function ackText(actions: Action[], state: SessionState, prevQ: string | 
     if (a.type === 'reopen_question' || (a.type === 'update_member' && (a.patch.name === null || a.patch.age === null))) parts.push(S.ack.reopened);
     if (a.type === 'set_category') parts.push(S.ack.category(S.cat[a.value]));
     // A name given while another question was asked is a correction: say what changed, or it looks ignored.
-    if (a.type === 'update_member' && a.patch.name && prevQ !== `member_name:${a.id}`) {
+    if (a.type === 'update_member' && a.patch.name && (selfCorrected || prevQ !== `member_name:${a.id}`)) {
       const m = state.members.find((x) => x.id === a.id);
-      if (m) parts.push(S.ack.name(memberLabel(m, state, lang, false), a.patch.name));
+      if (m) parts.push((prevQ === `member_name:${a.id}` ? S.ack.nameKept : S.ack.name)(memberLabel(m, state, lang, false), a.patch.name));
     }
     if (a.type === 'update_member' && typeof a.patch.age === 'number' && a.patch.age !== AGE_UNKNOWN && a.patch.name === undefined) {
       const m = state.members.find((x) => x.id === a.id);

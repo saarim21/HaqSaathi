@@ -10,6 +10,8 @@ const FILLERS = lex([
   'toh', 'to', 'well', 'so', 'okay so', 'acha to', 'अरे', 'यार', 'देखिए', 'देखो', 'सुनिए', 'सुनो', 'तो', 'उम्म', 'हम्म',
 ].filter((w) => !w.includes(' ')));
 const FILLER_PHRASES = ['you know', 'what to say', 'kya bolu', 'kya kahu', 'kya bolte hain', 'क्या बोलूं', 'क्या कहूं'].map(normaliseText);
+/** "arre nahi" / "oh no" mid-sentence is a self-correction, not a filler plus a "no": map it to a marker before fillers go. */
+const EXCLAIM_NO = ['arre nahi', 'arey nahi', 'are nahi', 'arre nahin', 'oh no', 'oh nahi', 'अरे नहीं', 'अरे नही', 'ओह नहीं'].map(normaliseText);
 /** On their own these mean "yes" (handled downstream); inside a longer reply they are fillers. */
 const SOFT_YES = lex(['hmm', 'accha', 'achha', 'acha', 'haan ji', 'अच्छा', 'हम्म']);
 const SOFT_YES_INLINE = lex(['accha', 'achha', 'acha', 'अच्छा']);
@@ -53,6 +55,7 @@ function applyCorrection(before: string[], after: string[]): string[] {
 
 export function cleanUtterance(raw: string): Cleaned {
   let norm = normaliseText(raw.slice(0, MAX_UTTERANCE));
+  for (const p of EXCLAIM_NO) norm = ` ${norm} `.split(` ${p} `).join(' no no ').trim();
   for (const p of FILLER_PHRASES) norm = ` ${norm} `.split(` ${p} `).join(' ').trim();
   let toks = norm ? norm.split(' ') : [];
   if (toks.length && toks.every((t) => SOFT_YES.has(t) || FILLERS.has(t))) return { text: toks.filter((t) => SOFT_YES.has(t)).join(' ') || norm, corrected: false, fillersRemoved: 0 };

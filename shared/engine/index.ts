@@ -103,7 +103,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   if (s.workflow !== prevWorkflow && s.workflow === 'new_ration_card') parts.push(S.ackNewCard);
   if (ex.notes.includes('add_member_declined')) parts.push(S.addMemberDeclined);
 
-  const ack = ackText(applied.filter((a) => a.type !== 'change_language'), s, prevQ);
+  const ack = ackText(applied.filter((a) => a.type !== 'change_language'), s, prevQ, ex.notes.includes('self_corrected'));
   if (ack) parts.push(ack);
 
   if (side && side !== 'repeat') {

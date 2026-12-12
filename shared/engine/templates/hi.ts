@@ -47,6 +47,7 @@ export const hi = {
     reopened: 'ठीक है, इसे सुधारते हैं',
     age: (who: string, n: number) => `${who} की उम्र ${n} साल`,
     name: (who: string, n: string) => `${who}: नाम बदलकर ${n} कर दिया`,
+    nameKept: (who: string, n: string) => `ठीक है, ${who}: नाम ${n} लिखा`,
     category: (c: string) => `वर्ग: ${c}`,
     docs: (n: number) => `${n} दस्तावेज़ दर्ज किए`,
   },

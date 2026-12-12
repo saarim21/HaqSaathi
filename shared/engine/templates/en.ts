@@ -47,6 +47,7 @@ export const en: Strings = {
     reopened: "OK, let's correct that",
     age: (who: string, n: number) => `${who}: age ${n}`,
     name: (who: string, n: string) => `${who}: name changed to ${n}`,
+    nameKept: (who: string, n: string) => `OK, ${who}: name noted as ${n}`,
     category: (c: string) => `Category: ${c}`,
     docs: (n: number) => `${n} documents noted`,
   },
