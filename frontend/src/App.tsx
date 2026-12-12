@@ -165,8 +165,8 @@ export default function App() {
     <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
       <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 print:hidden">
         <div className="flex items-center gap-2">
-        <button onClick={goHome} className="flex h-11 min-w-0 items-center gap-1.5 rounded-xl bg-ink pl-2.5 pr-3 text-sm font-semibold text-cream" aria-label={t.home} title={t.home}>
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
+        <button onClick={goHome} className="flex h-11 min-w-0 items-center gap-1.5 rounded-lg border border-sand-400 px-2.5 text-xs font-semibold text-ink" aria-label={t.home} title={t.home}>
+          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
           <span className="truncate">{t.home}</span>
         </button>
         <div className="flex-1" />

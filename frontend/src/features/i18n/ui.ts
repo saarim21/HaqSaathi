@@ -13,7 +13,7 @@ export const UI = {
     llm: 'AI समझ (Anthropic)', sarvam: 'Sarvam आवाज़', wispr: 'Wispr Flow आवाज़', browserVoice: 'ब्राउज़र आवाज़',
     available: 'उपलब्ध', unavailable: 'उपलब्ध नहीं',
     tabs: { chat: 'बातचीत', family: 'परिवार', docs: 'दस्तावेज़', review: 'जाँच' },
-    typeHere: 'यहाँ लिखें…', send: 'भेजें', reset: 'नई शुरुआत', home: 'होम स्क्रीन पर जाएँ', resetConfirm: 'सारी जानकारी मिट जाएगी। नई शुरुआत करें?',
+    typeHere: 'यहाँ लिखें…', send: 'भेजें', reset: 'नई शुरुआत', home: 'होम स्क्रीन', resetConfirm: 'सारी जानकारी मिट जाएगी। नई शुरुआत करें?',
     mic: {
       idle: 'बोलने के लिए दबाएँ', requesting_permission: 'माइक की अनुमति…', listening: 'सुन रहा हूँ… रोकने के लिए दबाएँ', processing: 'समझ रहा हूँ…', speaking: 'बोल रहा हूँ… बीच में बोलने के लिए दबाएँ',
       error_permission_denied: 'माइक की अनुमति नहीं मिली। लिखकर या बटन से जवाब दें।', error_network: 'आवाज़ पहचान के लिए इंटरनेट चाहिए। लिखकर जवाब दें।', error_no_speech: 'कुछ सुनाई नहीं दिया। फिर से दबाएँ।', error_unsupported: 'यह ब्राउज़र आवाज़ नहीं पहचानता (Chrome इस्तेमाल करें)। लिखकर जवाब दें।',
@@ -51,7 +51,7 @@ export const UI = {
     llm: 'AI understanding (Anthropic)', sarvam: 'Sarvam voice', wispr: 'Wispr Flow voice', browserVoice: 'Browser voice',
     available: 'Available', unavailable: 'Not available',
     tabs: { chat: 'Chat', family: 'Family', docs: 'Documents', review: 'Review' },
-    typeHere: 'Type here…', send: 'Send', reset: 'Start over', home: 'Go to home screen', resetConfirm: 'This clears everything. Start over?',
+    typeHere: 'Type here…', send: 'Send', reset: 'Start over', home: 'Home screen', resetConfirm: 'This clears everything. Start over?',
     mic: {
       idle: 'Tap to speak', requesting_permission: 'Asking for microphone…', listening: 'Listening… tap to stop', processing: 'Understanding…', speaking: 'Speaking… tap to interrupt',
       error_permission_denied: 'Microphone permission denied. Type or tap an answer.', error_network: 'Speech recognition needs internet. Please type.', error_no_speech: "Didn't hear anything. Tap to try again.", error_unsupported: "This browser can't recognise speech (use Chrome). Please type.",
