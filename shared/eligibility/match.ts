@@ -45,7 +45,7 @@ export const OCCUPATION_PHRASES = group([
   [['khet mazdoor', 'khet majdoor', 'farm labour', 'farm labourer', 'agricultural labour', 'kheti mazdoori', 'dusre ke khet', 'खेत मजदूर', 'खेतिहर मजदूर'], 'farm_labourer'],
   [['kisan', 'kisaan', 'farmer', 'kheti', 'kheti badi', 'farming', 'apni zameen', 'apna khet', 'किसान', 'खेती', 'अपनी जमीन', 'अपना खेत'], 'farmer_own_land'],
   [['rajmistri', 'raj mistri', 'mistri', 'construction', 'building', 'mason', 'beldar', 'imarat', 'राजमिस्त्री', 'मिस्त्री', 'बेलदार', 'निर्माण'], 'construction'],
-  [['thela', 'thele', 'rehdi', 'redi', 'pheri', 'feri', 'street vendor', 'hawker', 'sabzi bechta', 'sabji bechta', 'ठेला', 'रेहड़ी', 'रेहडी', 'फेरी', 'फेरीवाला'], 'street_vendor'],
+  [['thela', 'thele', 'vegetable cart', 'cart', 'vendor', 'rehdi', 'redi', 'pheri', 'feri', 'street vendor', 'hawker', 'sabzi bechta', 'sabji bechta', 'ठेला', 'रेहड़ी', 'रेहडी', 'फेरी', 'फेरीवाला'], 'street_vendor'],
   [['karigar', 'artisan', 'craft', 'badhai', 'carpenter', 'lohar', 'blacksmith', 'bunkar', 'weaver', 'darzi', 'tailor', 'kumhar', 'potter', 'sunar', 'goldsmith', 'mochi', 'cobbler', 'nai', 'barber', 'dhobi', 'टोकरी', 'कारीगर', 'बढ़ई', 'बढई', 'लोहार', 'बुनकर', 'दर्जी', 'कुम्हार', 'सुनार', 'मोची', 'नाई', 'धोबी'], 'artisan'],
   [['kaamwali', 'kaam wali', 'maid', 'domestic', 'gharelu', 'ghar ka kaam', 'jhadu pocha', 'bai', 'घरेलू', 'कामवाली', 'झाड़ू पोछा'], 'domestic_worker'],
   [['driver', 'chalak', 'auto', 'rickshaw', 'taxi', 'truck', 'ड्राइवर', 'चालक', 'रिक्शा', 'ऑटो'], 'driver'],

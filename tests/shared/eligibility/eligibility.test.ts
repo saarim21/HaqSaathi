@@ -209,3 +209,31 @@ describe('spec 014 v2: real schemes', () => {
     expect(r.fields).toContain('income');
   });
 });
+
+describe('spec 014 v2: no "depends on" for a question that is never asked', () => {
+  it('unemployed: job-based schemes are unlikely because of work status, not "depends on your work"', () => {
+    for (const id of ['pmkisan', 'pmvishwakarma', 'svanidhi']) {
+      const r = evaluateAll({ employment: 'unemployed' }).find((x) => x.scheme.id === id)!;
+      expect(r.outcome, id).toBe('unlikely');
+      expect(r.fields).toEqual(['employment']);
+    }
+  });
+  it('every field a "possibly" result depends on can still be asked', () => {
+    const cases: Answers[] = [
+      { gender: 'female', age: 45, maritalStatus: 'widowed', state: 'BR', area: 'rural', category: 'obc', disability: 'no', minority: 'no', student: 'no', employment: 'unemployed', bpl: 'yes', income: 60000, rationCard: 'none', hasLpg: 'no', pmayg: 'no' },
+      { gender: 'male', age: 19, state: 'KA', area: 'urban', category: 'sc', disability: 'no', minority: 'no', student: 'yes', bpl: 'no', rationCard: 'phh' },
+      { gender: 'male', age: 30, maritalStatus: 'married', state: 'KL', area: 'rural', category: 'general', disability: 'no', minority: 'no', student: 'no', employment: 'self_employed', occupation: 'street_vendor', bpl: 'no', rationCard: 'none', pmayg: 'no' },
+      { gender: 'transgender', age: 25, state: 'MH', area: 'urban', category: 'obc', disability: 'yes', minority: 'no', student: 'no', employment: 'employed', govtEmployee: 'no', occupation: 'driver', bpl: 'yes', income: 90000, rationCard: 'aay' },
+      { gender: 'transgender', age: 40, state: 'MH', area: 'rural', category: 'sc', disability: 'no', minority: 'no', student: 'no', employment: 'unemployed', bpl: 'yes', income: 50000, rationCard: 'none', pmayg: 'no' },
+    ];
+    for (const a of cases) {
+      expect(nextField(a)).toBeNull();
+      for (const r of evaluateAll(a).filter((x) => x.outcome === 'possibly')) {
+        for (const f of r.fields) {
+          // Only income may stay unknown (asked only when BPL, by design); everything else was answerable.
+          expect(f === 'income' || f in a, `${r.scheme.id}:${f}`).toBe(true);
+        }
+      }
+    }
+  });
+});

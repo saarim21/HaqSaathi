@@ -1,7 +1,7 @@
 // State schemes (spec 014 AC-15). Covered: Bihar, Karnataka, Tamil Nadu, Delhi, Maharashtra.
 // Researched 2026-12-12 by web search. Most state criteria came from secondary sites, so they are unverified
 // ("Needs official confirmation", capped at "possibly") unless an official source stated them.
-import { r, t, unverified, verified } from './helpers';
+import { r, t, unverified, verified, STUDENT } from './helpers';
 
 export const STATE_SCHEMES = [
   // ---- Bihar ----
@@ -63,7 +63,7 @@ export const STATE_SCHEMES = [
     benefit: t('₹3,000 a month for unemployed graduates, ₹1,500 for diploma holders, for up to 2 years.', 'बेरोज़गार स्नातकों को ₹3,000 और डिप्लोमा वालों को ₹1,500 महीना, 2 साल तक।'),
     applyUrl: 'https://sevasindhugs.karnataka.gov.in/',
     requires: [r('employment', 'eq', 'unemployed')],
-    anyOf: [], excludes: [],
+    anyOf: [], excludes: [STUDENT],
     extraNeed: t('a recent degree or diploma, Karnataka domicile, and not studying further', 'हाल की डिग्री या डिप्लोमा, कर्नाटक निवासी, और आगे पढ़ाई नहीं कर रहे'),
     verification: unverified('ka_sevasindhu', 'Passing-year window comes from the 2023 order; later windows not confirmed.'),
   },

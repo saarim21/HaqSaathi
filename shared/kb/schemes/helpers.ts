@@ -9,3 +9,5 @@ export const verified = (sourceId: string) => ({ status: 'verified' as const, so
 export const unverified = (sourceId: string, note: string) => ({ status: 'unverified' as const, sourceId, lastVerified: '2026-12-12', note });
 
 export const NOT_GOVT = r('govtEmployee', 'eq', 'yes');
+/** Students are not asked about work (spec 014 AC-12), so work-based schemes rule them out instead of waiting on a question never asked. */
+export const STUDENT = r('student', 'eq', 'yes');

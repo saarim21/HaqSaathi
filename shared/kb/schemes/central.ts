@@ -1,6 +1,8 @@
+// The job question is only asked of working people, so job-based schemes also require WORKING:
+// otherwise an unemployed person would see "depends on your work" for a question never asked.
 // Central schemes (spec 014). Researched 2026-12-12 by web search; each cites the official source it came from.
 // A criterion not confirmed in an official source is never a rule: it becomes extraNeed/note, or the scheme is unverified.
-import { NOT_GOVT, r, t, unverified, verified } from './helpers';
+import { NOT_GOVT, r, t, unverified, verified, STUDENT } from './helpers';
 
 const BPL = r('bpl', 'eq', 'yes');
 const WORKING = r('employment', 'in', ['employed', 'self_employed']);
@@ -67,10 +69,10 @@ export const CENTRAL = [
     name: t('PM-KISAN', 'पीएम-किसान'),
     benefit: t('₹6,000 a year in three instalments to farmer families who own cultivable land.', 'खेती योग्य ज़मीन वाले किसान परिवारों को साल में ₹6,000, तीन किस्तों में।'),
     applyUrl: 'https://pmkisan.gov.in/',
-    requires: [r('occupation', 'eq', 'farmer_own_land')],
+    requires: [WORKING, r('occupation', 'eq', 'farmer_own_land')],
     anyOf: [],
     // Govt-employee exclusion has exceptions (e.g. Group D), so it is a note, not a rule.
-    excludes: [],
+    excludes: [STUDENT],
     note: t('Not for families where someone paid income tax last year, holds a constitutional post or is a registered professional (doctor, lawyer…); most government employees are excluded too. The land must be in your name.', 'जिस परिवार में किसी ने पिछले साल आयकर दिया हो, संवैधानिक पद पर हो या पंजीकृत पेशेवर (डॉक्टर, वकील…) हो, वह पात्र नहीं; ज़्यादातर सरकारी कर्मचारी भी नहीं। ज़मीन आपके नाम पर होनी चाहिए।'),
     verification: verified('pmkisan_guidelines'),
   },
@@ -102,7 +104,7 @@ export const CENTRAL = [
     applyUrl: 'https://maandhan.in/',
     requires: [r('age', 'gte', 18), r('age', 'lte', 40), WORKING, r('income', 'lte', 180_000)],
     anyOf: [],
-    excludes: [NOT_GOVT],
+    excludes: [STUDENT, NOT_GOVT],
     note: t('Monthly income must be ₹15,000 or less. Not for EPF, NPS or ESIC members or income-tax payers.', 'मासिक आमदनी ₹15,000 या उससे कम हो। EPF, NPS या ESIC सदस्य और आयकर देने वाले पात्र नहीं।'),
     verification: verified('pmsym_brief'),
   },
@@ -121,9 +123,9 @@ export const CENTRAL = [
     name: t('PM Vishwakarma (artisans)', 'प्रधानमंत्री विश्वकर्मा (कारीगर)'),
     benefit: t('Recognition, skill training, a toolkit grant and low-interest loans for traditional artisans.', 'पारंपरिक कारीगरों के लिए पहचान, प्रशिक्षण, औज़ार सहायता और कम ब्याज़ पर कर्ज़।'),
     applyUrl: 'https://pmvishwakarma.gov.in/',
-    requires: [r('occupation', 'eq', 'artisan'), r('age', 'gte', 18)],
+    requires: [WORKING, r('occupation', 'eq', 'artisan'), r('age', 'gte', 18)],
     anyOf: [],
-    excludes: [NOT_GOVT],
+    excludes: [STUDENT, NOT_GOVT],
     note: t('Only one of the 18 listed trades, self-employed. One member per family; not if anyone in the family is in government service.', 'सिर्फ़ 18 सूचीबद्ध पेशों में से एक, स्वरोज़गार में। परिवार से एक ही सदस्य; परिवार में कोई सरकारी नौकरी में हो तो पात्र नहीं।'),
     verification: verified('pmv_myscheme'),
   },
@@ -132,8 +134,8 @@ export const CENTRAL = [
     name: t('PM SVANidhi (street vendors)', 'पीएम स्वनिधि (रेहड़ी-पटरी वाले)'),
     benefit: t('Collateral-free working-capital loans for street vendors, growing with each repayment.', 'रेहड़ी-पटरी वालों के लिए बिना गारंटी कार्यशील पूंजी कर्ज़, हर भुगतान पर बढ़ता हुआ।'),
     applyUrl: 'https://pmsvanidhi.mohua.gov.in/',
-    requires: [r('occupation', 'eq', 'street_vendor')],
-    anyOf: [], excludes: [],
+    requires: [WORKING, r('occupation', 'eq', 'street_vendor')],
+    anyOf: [], excludes: [STUDENT],
     extraNeed: t('a vending certificate, ID card or recommendation letter from your urban local body', 'नगर निकाय से वेंडिंग प्रमाणपत्र, पहचान पत्र या सिफ़ारिश पत्र'),
     listBased: true,
     verification: verified('svanidhi_india'),
@@ -144,7 +146,7 @@ export const CENTRAL = [
     benefit: t('Collateral-free bank loans for small non-farm businesses.', 'छोटे गैर-कृषि कारोबार के लिए बिना गारंटी बैंक कर्ज़।'),
     applyUrl: 'https://www.mudra.org.in/',
     requires: [r('employment', 'eq', 'self_employed')],
-    anyOf: [], excludes: [],
+    anyOf: [], excludes: [STUDENT],
     extraNeed: t("a bank's approval of your business plan", 'बैंक द्वारा आपकी कारोबार योजना की मंज़ूरी'),
     verification: unverified('mudra_myscheme', 'Loan limits not confirmed in an official source during research.'),
   },
@@ -155,7 +157,7 @@ export const CENTRAL = [
     applyUrl: 'https://www.standupmitra.in/',
     requires: [r('employment', 'eq', 'self_employed'), r('age', 'gte', 18)],
     anyOf: [r('category', 'in', ['sc', 'st', 'pvtg']), r('gender', 'eq', 'female')],
-    excludes: [],
+    excludes: [STUDENT],
     note: t('Only for a new (greenfield) business, and not if you are in default to any bank.', 'सिर्फ़ नए (ग्रीनफ़ील्ड) कारोबार के लिए, और किसी बैंक का बकाया न हो।'),
     verification: verified('sui_myscheme'),
   },

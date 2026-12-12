@@ -1,6 +1,7 @@
 // Rules decide. Each rule is true, false or unknown; unknown is never treated as false.
 import { SCHEMES } from '../kb/schemes';
 import type { Bilingual, EligibilityField, Rule, SchemeDef } from '../kb/schema';
+import { QUESTIONS } from './questions';
 
 /** Absent or null = unknown (not asked yet, or "don't know"). Age and income are numbers. */
 export type Answers = Partial<Record<EligibilityField, string | number | null>>;
@@ -25,19 +26,27 @@ export function ruleResult(rule: Rule, answers: Answers): Tri {
   }
 }
 
+/** For excludes and anyOf alternatives: a question skipped by its condition cannot make the rule hold
+ * (not employed → not a government employee; marital status not asked → that alternative doesn't apply). */
+function skippedIsFalse(rule: Rule, answers: Answers): Tri {
+  const q = QUESTIONS.find((x) => x.field === rule.field);
+  if (answers[rule.field] == null && q?.askIf && !q.askIf(answers)) return false;
+  return ruleResult(rule, answers);
+}
+
 export function anyOfMet(s: SchemeDef, answers: Answers): Tri {
   if (!s.anyOf.length) return true;
-  const r = s.anyOf.map((x) => ruleResult(x, answers));
+  const r = s.anyOf.map((x) => skippedIsFalse(x, answers));
   return r.includes(true) ? true : r.includes('unknown') ? 'unknown' : false;
 }
 
 export function evaluateScheme(s: SchemeDef, answers: Answers): SchemeResult {
-  const failed = [...s.requires.filter((x) => ruleResult(x, answers) === false), ...s.excludes.filter((x) => ruleResult(x, answers) === true)];
+  const failed = [...s.requires.filter((x) => ruleResult(x, answers) === false), ...s.excludes.filter((x) => skippedIsFalse(x, answers) === true)];
   if (failed.length) return { scheme: s, outcome: 'unlikely', fields: [...new Set(failed.map((x) => x.field))] };
 
-  const unknown = [...s.requires, ...s.excludes].filter((x) => ruleResult(x, answers) === 'unknown').map((x) => x.field);
+  const unknown = [...s.requires.filter((x) => ruleResult(x, answers) === 'unknown'), ...s.excludes.filter((x) => skippedIsFalse(x, answers) === 'unknown')].map((x) => x.field);
   const any = anyOfMet(s, answers);
-  if (any === 'unknown') unknown.push(...s.anyOf.filter((x) => ruleResult(x, answers) === 'unknown').map((x) => x.field));
+  if (any === 'unknown') unknown.push(...s.anyOf.filter((x) => skippedIsFalse(x, answers) === 'unknown').map((x) => x.field));
   // Unverified criteria or a government list: only an official check can say more than "possibly".
   const capped = s.verification.status !== 'verified' || s.listBased === true;
 
