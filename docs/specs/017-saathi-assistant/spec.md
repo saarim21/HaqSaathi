@@ -5,8 +5,10 @@ Status: done (2026-12-12). Real mic is a manual check. Location (GPS, Maps) was 
 ## Knowledge
 - AC-1 Every Saathi answer is built from templates plus KB facts. Each fact has status, sourceId and lastVerified; unverified facts show "Needs official confirmation". No AI-written answers.
 - AC-2 Ration-card topics: helpline, who helps fill the form, office hours, fees, what to bring, status check, rejected, nearest office, plus the earlier side topics (time, where, entitlement, documents, PHH, annexure, Antyodaya, head of family, next steps).
+- AC-2a From the NFSA "FAQ for Mera Ration 2.0 App" (official, read 2026-12-12): Mera Ration app (what, who, features), One Nation One Ration Card (any ration shop in the country), checking monthly entitlement in the app (added to the entitlement answer), filing and tracking a grievance in the app (added to the helpline answer). Only what the PDF says; no helpline number from it.
 - AC-3 Ayushman Vay Vandana topics: who can get it, benefit, documents, how to enrol, where (hospital / CSC), visiting in person, status, rejected, helpline, fees.
 - AC-4 No office addresses or timings that are not on an official page.
+- AC-4a An answer that says "ask the helpline" includes the number (1800-3456-194 ration, 14555 Ayushman); a ration answer that says "apply online" includes rconline.bihar.gov.in and an "Open official site" button. Both come from the KB.
 
 ## Understanding
 - AC-5 Questions in Hindi, Roman Hinglish, English and Devanagari-written English map to the right topic and scheme. Scheme comes from words ("ayushman", "70 saal", "बुज़ुर्ग"), else the screen; if still unclear Saathi asks which.

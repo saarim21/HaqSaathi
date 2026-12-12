@@ -5,6 +5,7 @@ export const SOURCES = Source.array().parse([
   { id: 'rtps_appeal', title: 'Bihar RTPS Appeal portal (first / second appeal, auto appeal, status)', url: 'https://rtpsappeal.bihar.gov.in', kind: 'official', checked: '2026-12-12' },
   { id: 'nha_beneficiary', title: 'NHA beneficiary portal: Ayushman / Vay Vandana card, status, hospital search, 14555', url: 'https://beneficiary.nha.gov.in/', kind: 'official', checked: '2026-12-12' },
   { id: 'bihar_serviceplus_manual', title: 'Bihar ServicePlus officer manual (RTPS counter / CFC, CSC)', url: 'https://serviceonline.bihar.gov.in/resources/homePage/10/Document/Bihar_Officer_User_Manual.pdf', kind: 'official', checked: '2026-12-12' },
+  { id: 'nfsa_mera_ration_faq', title: 'NFSA: FAQ for Mera Ration 2.0 App (ONORC, entitlement, grievance)', url: 'https://nfsa.gov.in/doc/FAQ_for_Mera_Ration_2.pdf', kind: 'official', checked: '2026-12-12' },
   { id: 'rcms_status', title: 'RCMS Bihar: ration card application status page', url: 'https://rcms.bihar.gov.in/RCIssueSystem/AwedanStatus.aspx', kind: 'official', checked: '2026-12-12' },
   { id: 'rc_manual', title: 'RCMS Bihar: User Manual (new ration card)', url: 'https://rconline.bihar.gov.in/Content/UserManual.pdf', kind: 'official', checked: '2026-11-28' },
   { id: 'rc_split_manual', title: 'RCMS Bihar: Split User Manual (login via Meri Pehchaan)', url: 'https://rconline.bihar.gov.in/Content/SplitUserManual.pdf', kind: 'official', checked: '2026-11-28' },

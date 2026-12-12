@@ -12,6 +12,8 @@ const Q: Array<[string, Intent, Scheme | null]> = [
   ['kitni fees lagegi', 'fees', null], ['पैसा लगेगा क्या', 'fees', null], ['is it free', 'fees', null],
   ['office kitne baje khulta hai', 'office_hours', null], ['office timings', 'office_hours', null],
   ['kya lekar jaun', 'what_to_bring', null], ['क्या लेकर जाना है', 'what_to_bring', null], ['what should I bring', 'what_to_bring', null],
+  ['mera ration app kya hai', 'mera_ration', 'ration'], ['मेरा राशन ऐप क्या है', 'mera_ration', 'ration'], ['what is the ration app', 'mera_ration', 'ration'],
+  ['dusre rajya mein rashan milega', 'onorc', 'ration'], ['one nation one ration card kya hai', 'onorc', 'ration'], ['can I get ration in another state', 'onorc', 'ration'], ['किसी भी दुकान से राशन ले सकते हैं', 'onorc', 'ration'],
   ['appointment lena padega kya', 'visit', null], ['अपॉइंटमेंट चाहिए?', 'visit', null],
   ['kaun se kagaz chahiye', 'documents', null], ['documents list', 'documents', null],
   ['ration card kitne din mein banega', 'time', 'ration'], ['राशन कार्ड कैसे बनेगा', 'how', 'ration'], ['ration card kaun banwa sakta hai', 'who', 'ration'],
@@ -38,6 +40,21 @@ describe('Saathi intents and scheme', () => {
 });
 
 describe('Saathi answers', () => {
+  it('"ask the helpline" always gives the number; "apply online" always gives the portal', () => {
+    for (const scheme of ['ration', 'vayvandana'] as const) for (const lang of ['hi', 'en'] as const) for (const q of SUGGESTED[scheme][lang]) {
+      const a = answerQuestion(q, { lang, scheme });
+      if (/helpline|हेल्पलाइन/i.test(a.text)) expect(a.text, q).toMatch(/1800-3456-194|14555/);
+      if (scheme === 'ration' && /online|ऑनलाइन/i.test(a.text)) expect(a.text.includes('rconline.bihar.gov.in') || a.actions.some((x) => x.type === 'open_url'), q).toBe(true);
+    }
+  });
+  it('NFSA Mera Ration FAQ facts are verified and sourced (spec 017 AC-2a)', () => {
+    const src = 'https://nfsa.gov.in/doc/FAQ_for_Mera_Ration_2.pdf';
+    for (const [q, id] of [['mera ration app kya hai', 'r_mera_ration'], ['dusre rajya mein rashan milega', 'r_onorc'], ['kitna anaj milega', 'r_check_entitlement'], ['helpline kya hai', 'r_grievance']] as const) {
+      const f = answerQuestion(q, { lang: 'hi', scheme: 'ration' }).facts.find((x) => x.id === id);
+      expect(f, q).toMatchObject({ status: 'verified', sourceUrl: src });
+    }
+  });
+
   it('asks which scheme when the screen gives none', () => {
     const a = answerQuestion('status kaise dekhe', { lang: 'hi' });
     expect(a.actions.map((x) => x.type)).toEqual(['pick_scheme', 'pick_scheme']);

@@ -246,7 +246,7 @@ export default function App() {
       <div className="mx-auto min-h-full max-w-6xl">
         <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
-          onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
+          onContinue={state && messages.some((m) => m.role === 'user') ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
         {saathi}
       </div>
     );

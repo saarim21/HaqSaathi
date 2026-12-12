@@ -86,7 +86,7 @@ Each scenario feeds typed or simulated utterances through the same `dispatch()` 
 | L01 | extraction | LLM extracts paraphrase "mere alawa teen aur log" | ⏸ not run | needs anthropic key / adapter |
 | L02 | extraction | Sarvam STT transcribes recorded Bhojpuri-accented audio | ⏸ not run | needs sarvam key / adapter |
 
-## Saathi Q&A (spec 017): 16/16 passed
+## Saathi Q&A (spec 017): 18/18 passed
 
 Free questions sent to `answerQuestion()`; checks the understood intent and scheme. Answers are KB facts only.
 
@@ -100,11 +100,13 @@ Free questions sent to `answerQuestion()`; checks the understood intent and sche
 | Q6 | kya lekar jaun | what_to_bring / ration | ✅ pass |
 | Q7 | application ka status kaise dekhe | status / ration | ✅ pass |
 | Q8 | reject ho gaya to kya kare | rejected / ration | ✅ pass |
-| Q9 | ayushman card kaise banega | how / vayvandana | ✅ pass |
-| Q10 | 70 saal walon ka health card kisko milega | who / vayvandana | ✅ pass |
-| Q11 | paas ka aspatal kahan hai | nearest / vayvandana | ✅ pass |
-| Q12 | Do I need an appointment for Ayushman? | visit / vayvandana | ✅ pass |
-| Q13 | How do I check my Ayushman card status? | status / vayvandana | ✅ pass |
-| Q14 | What if the Ayushman card is not made? | rejected / vayvandana | ✅ pass |
-| Q15 | status kaise dekhe | status / asks which | ✅ pass |
-| Q16 | tell me a joke | unknown → helpline / ration | ✅ pass |
+| Q9 | mera ration app kya hai | mera_ration / ration | ✅ pass |
+| Q10 | Can I get my ration in another state? | onorc / ration | ✅ pass |
+| Q11 | ayushman card kaise banega | how / vayvandana | ✅ pass |
+| Q12 | 70 saal walon ka health card kisko milega | who / vayvandana | ✅ pass |
+| Q13 | paas ka aspatal kahan hai | nearest / vayvandana | ✅ pass |
+| Q14 | Do I need an appointment for Ayushman? | visit / vayvandana | ✅ pass |
+| Q15 | How do I check my Ayushman card status? | status / vayvandana | ✅ pass |
+| Q16 | What if the Ayushman card is not made? | rejected / vayvandana | ✅ pass |
+| Q17 | status kaise dekhe | status / asks which | ✅ pass |
+| Q18 | tell me a joke | unknown → helpline / ration | ✅ pass |
