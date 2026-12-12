@@ -28,7 +28,7 @@ export function ruleResult(rule: Rule, answers: Answers): Tri {
 
 /** For excludes and anyOf alternatives: a question skipped by its condition cannot make the rule hold
  * (not employed → not a government employee; marital status not asked → that alternative doesn't apply). */
-function skippedIsFalse(rule: Rule, answers: Answers): Tri {
+export function skippedIsFalse(rule: Rule, answers: Answers): Tri {
   const q = QUESTIONS.find((x) => x.field === rule.field);
   if (answers[rule.field] == null && q?.askIf && !q.askIf(answers)) return false;
   return ruleResult(rule, answers);
