@@ -27,6 +27,9 @@ export function nearestDistrict(lat: number, lng: number): { district: string; k
   return best;
 }
 
+/** Every point in Bihar is well within this distance of some district HQ. */
+export const OUTSIDE_BIHAR_KM = 75;
+
 export type AnswerFact = { id: string; status: VerificationStatus; sourceTitle?: string; sourceUrl?: string };
 export type AssistantAction =
   | { type: 'use_location' }
@@ -53,6 +56,8 @@ const T = {
     askLocation: 'आपके पास कौन सी जगह है, यह बताने के लिए "मेरी जगह इस्तेमाल करें" दबाएँ, या अपने ज़िले का नाम बोलें।',
     probably: (d: string, km: number) => `आप शायद ${d} ज़िले में हैं (ज़िला मुख्यालय से लगभग ${Math.round(km)} किमी)।`,
     inDistrict: (d: string) => `${d} ज़िले के लिए:`,
+    outsideRation: 'आपकी जगह बिहार से बाहर लग रही है। राशन कार्ड बिहार के जिस ज़िले में आप रहते हैं, वहीं बनेगा; उस ज़िले का नाम बोलें तो मैं वहाँ का ऑफ़िस बताऊँगा।',
+    outsideVv: 'आपकी जगह बिहार से बाहर लग रही है। आयुष्मान वय वंदना पूरे देश में चलती है, इसलिए आप अपने पास का अस्पताल या CSC देख सकते हैं।',
     mapsHint: 'पता देखने के लिए मैप खोलें; पता हमेशा वहीं पक्का करें।',
     bring: (list: string) => `ज़रूरी दस्तावेज़: ${list}।`,
     noVvFact: 'इसकी आधिकारिक जानकारी हमें नहीं मिली।',
@@ -65,6 +70,8 @@ const T = {
     askLocation: 'Tap "Use my location" so I can tell you which office is near you, or say your district.',
     probably: (d: string, km: number) => `You are probably in ${d} district (about ${Math.round(km)} km from the district HQ).`,
     inDistrict: (d: string) => `For ${d} district:`,
+    outsideRation: 'Your location seems to be outside Bihar. A Bihar ration card is made in the Bihar district where you live; say that district and I will tell you the office there.',
+    outsideVv: 'Your location seems to be outside Bihar. Ayushman Vay Vandana works across India, so you can look for a hospital or CSC near you.',
     mapsHint: 'Open Maps to see addresses; always confirm the address there.',
     bring: (list: string) => `Documents needed: ${list}.`,
     noVvFact: 'We did not find official information on this.',
@@ -120,7 +127,18 @@ export function answerQuestion(text: string, ctx: AskContext): Answer {
   const addFaq = (topic: string) => faqFor(scheme, topic).forEach((f) => { parts.push(f.text[lang]); facts.push(faqFact(f)); if (f.url) actions.push({ type: 'open_url', url: f.url, label: L.official }); });
 
   if (intent === 'nearest') {
-    const near = ctx.coords ? nearestDistrict(ctx.coords.lat, ctx.coords.lng) : null;
+    const nearest = ctx.coords ? nearestDistrict(ctx.coords.lat, ctx.coords.lng) : null;
+    // Further than this from every district HQ means the user is not in Bihar: never guess a district then.
+    const outside = !!nearest && nearest.km > OUTSIDE_BIHAR_KM;
+    const near = outside ? null : nearest;
+    if (outside && ctx.coords) {
+      parts.push(scheme === 'ration' ? L.outsideRation : L.outsideVv);
+      if (scheme === 'vayvandana') addFaq('vv_where');
+      const at = `near ${ctx.coords.lat.toFixed(3)},${ctx.coords.lng.toFixed(3)}`;
+      (scheme === 'ration' ? ['CSC'] : ['Ayushman hospital', 'CSC']).forEach((w) => actions.push({ type: 'open_maps', query: `${w} ${at}`, label: L.maps(w) }));
+      parts.push(L.mapsHint);
+      return { intent, scheme, text: parts.join(' '), facts, actions: dedupe(actions), known: true };
+    }
     const did = near?.district ?? districtInText(text) ?? ctx.district ?? null;
     const d = did ? districtById(did) : undefined;
     if (near && d) parts.push(L.probably(lang === 'hi' ? d.hi : d.en, near.km));

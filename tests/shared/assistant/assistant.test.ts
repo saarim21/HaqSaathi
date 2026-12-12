@@ -75,6 +75,19 @@ describe('Saathi answers', () => {
     expect(vv.scheme).toBe('vayvandana');
     expect(vv.actions.some((x) => x.type === 'open_url' && x.url.includes('pmjay'))).toBe(true);
   });
+  it('outside Bihar (Bangalore) never guesses a Bihar district', () => {
+    const blr = { lat: 13.07, lng: 77.73 };
+    const vv = answerQuestion('nearest hospital', { lang: 'en', scheme: 'vayvandana', coords: blr });
+    expect(vv.text).toMatch(/outside Bihar/);
+    expect(vv.text).not.toMatch(/probably in/);
+    expect(vv.actions.some((x) => x.type === 'open_maps' && x.query.includes('13.070,77.730'))).toBe(true);
+    const r = answerQuestion('paas ka office', { lang: 'hi', scheme: 'ration', coords: blr });
+    expect(r.text).toContain('बिहार से बाहर');
+    expect(r.text).not.toMatch(/शायद/);
+  });
+  it('every point near a Bihar district HQ is inside the threshold', () => {
+    for (const [la, ln] of Object.values(DISTRICT_HQ)) expect(nearestDistrict(la + 0.3, ln + 0.3).km).toBeLessThan(75);
+  });
   it('never says submitted, approved or eligible-for-sure', () => {
     for (const scheme of ['ration', 'vayvandana'] as const) for (const lang of ['hi', 'en'] as const) for (const q of SUGGESTED[scheme][lang]) {
       expect(answerQuestion(q, { lang, scheme }).text).not.toMatch(/submitted successfully|approved|you are eligible|जमा हो गया|स्वीकृत/i);
