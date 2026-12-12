@@ -91,8 +91,12 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
         </Card>
       </main>
 
-      <footer className="border-t border-sand-400 pt-4 text-center text-xs leading-relaxed text-ink-muted">
-        {t.disclaimer}<br />{t.privacy}
+      <footer className="flex flex-col gap-2 border-t border-sand-400 pt-4 text-xs leading-snug md:flex-row md:justify-center">
+        {[['ⓘ', t.disclaimer, 'text-ink-soft'], ['🔒', t.privacy, 'text-ink']].map(([icon, text, color]) => (
+          <p key={icon} className={`flex items-start gap-2 rounded-xl border border-sand-400 bg-paper/60 px-3 py-2 backdrop-blur-xl ${color}`}>
+            <span aria-hidden>{icon}</span><span>{text}</span>
+          </p>
+        ))}
       </footer>
     </div>
   );
