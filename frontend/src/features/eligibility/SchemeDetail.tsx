@@ -46,9 +46,9 @@ export function SchemeDetail({ lang, r, answers, say, onClose }: Props) {
       onClose={close}
       onClick={(ev) => ev.target === ref.current && close()}
       aria-labelledby="scheme-detail-title"
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-3xl bg-paper p-0 text-ink backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-3xl"
+      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-3xl bg-paper p-0 text-ink backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-3xl md:max-w-4xl"
     >
-      <div className="flex flex-col gap-4 p-5 text-sm">
+      <div className="flex flex-col gap-4 p-5 text-sm md:p-8">
         <div className="flex items-start justify-between gap-3">
           <h2 id="scheme-detail-title" className="font-serif text-xl font-medium leading-snug">
             {name}{st && <span className="ml-2 align-middle rounded bg-sand px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{st.name[lang]}</span>}
@@ -73,6 +73,7 @@ export function SchemeDetail({ lang, r, answers, say, onClose }: Props) {
         )}
         {e.extraNeed && <section><h3 className={h}>{t.alsoNeed}</h3><p className="mt-1">{e.extraNeed}</p></section>}
         {e.note && <p className="text-ink-soft">ⓘ {e.note}</p>}
+        <div className="grid gap-4 md:grid-cols-2 md:gap-8">
         <section>
           <h3 className={h}>{t.docsToKeep}</h3>
           <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">{e.documents.map((d) => <li key={d}>{d}</li>)}</ul>
@@ -83,6 +84,7 @@ export function SchemeDetail({ lang, r, answers, say, onClose }: Props) {
           <p className="mt-1">{e.howToApply}</p>
           <a href={r.scheme.applyUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-ink bg-lilac px-4 font-semibold">{t.officialSite} ↗</a>
         </section>
+        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-sand-400 pt-3 text-[11px] text-ink-soft">
           <StatusChip status={v.status} lang={lang} />
           {src && <a className="py-1 underline decoration-dotted" href={src.url} target="_blank" rel="noreferrer">{t.source}: {src.title}</a>}
