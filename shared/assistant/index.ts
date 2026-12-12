@@ -79,8 +79,8 @@ export const SUGGESTED: Record<Scheme, Record<Language, string[]>> = {
     en: ['What is the helpline number?', 'Who can help me fill the form?', 'Which office is near me?', 'What should I bring?', 'How do I check the status?', 'What if it is rejected?', 'Is there a fee?', 'What are the office timings?'],
   },
   vayvandana: {
-    hi: ['आयुष्मान वय वंदना किसको मिलेगा?', 'आयुष्मान से क्या मिलेगा?', 'आयुष्मान कार्ड कैसे बनेगा?', 'आयुष्मान के लिए कौन से कागज़?', 'पास का आयुष्मान अस्पताल कहाँ है?', 'आयुष्मान के लिए अपॉइंटमेंट चाहिए?', 'आयुष्मान कार्ड का स्टेटस कैसे देखें?', 'आयुष्मान कार्ड नहीं बना तो?'],
-    en: ['Who can get Ayushman Vay Vandana?', 'What does the Ayushman card give?', 'How do I make the Ayushman card?', 'What documents for Ayushman?', 'Where is the nearest Ayushman hospital?', 'Do I need an appointment for Ayushman?', 'How do I check my Ayushman card status?', 'What if the Ayushman card is not made?'],
+    hi: ['किसको मिलेगा?', 'क्या मिलेगा?', 'कार्ड कैसे बनेगा?', 'कौन से कागज़?', 'पास का अस्पताल?', 'अपॉइंटमेंट चाहिए?', 'स्टेटस कैसे देखें?', 'कार्ड नहीं बना तो?'],
+    en: ['Who can get it?', 'What does it give?', 'How do I make the card?', 'Which documents?', 'Nearest hospital?', 'Need an appointment?', 'Check card status', 'Card not made?'],
   },
 };
 

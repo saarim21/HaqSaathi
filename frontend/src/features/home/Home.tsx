@@ -39,8 +39,8 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
           <p className="mt-2 text-lg text-ink-soft">{t.intro}</p>
           <ol className="mt-6 space-y-3">
             {t.steps.map((s, i) => (
-              <li key={i} className="flex items-baseline gap-4 text-lg text-ink">
-                <span className="w-8 shrink-0 font-serif text-3xl italic leading-none text-brand-600" aria-hidden>{i + 1}</span>{s}
+              <li key={i} className="flex items-center gap-3 text-lg text-ink">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-sand-400 text-xs font-semibold" aria-hidden>{i + 1}</span>{s}
               </li>
             ))}
           </ol>

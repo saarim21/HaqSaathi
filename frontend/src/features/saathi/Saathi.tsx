@@ -110,7 +110,7 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
               {t.saathi.bubble}
             </span>
           )}
-          <SaathiSprite mood={open ? 'happy' : 'idle'} className="h-[70px] w-[70px] drop-shadow-[0_4px_8px_rgb(0_0_0_/_0.35)]" />
+          <SaathiSprite mood={open ? 'happy' : 'idle'} className="h-[100px] w-[100px] drop-shadow-[0_4px_8px_rgb(0_0_0_/_0.35)]" />
         </button>
       </div>
       <dialog ref={ref} onClose={close} onClick={(e) => e.target === ref.current && close()} aria-labelledby="saathi-title"
