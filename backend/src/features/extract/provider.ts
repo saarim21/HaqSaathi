@@ -4,11 +4,13 @@
 // Never logs the utterance or the household summary.
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../../config.js';
+import { llmStatus, markKeyInvalid } from '../../middleware/guard.js';
 import type { ExtractRequest } from './schema.js';
 
 export type ExtractResult =
   | { status: 'ok'; proposals: unknown[]; side: string | null }
   | { status: 'not_set' }
+  | { status: 'invalid_key' }
   | { status: 'error'; reason: string };
 
 const SYSTEM = `You convert one utterance from a Bihar household (Hindi, Hinglish in Roman or Devanagari, or English) into structured updates for a ration-card PREPARATION form.
@@ -46,11 +48,13 @@ const TOOL: Anthropic.Tool = {
   },
 };
 
+// Server timeout (6 s, no retry) is shorter than the browser's 8 s abort, so the browser always gets a reply.
 let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 10_000, maxRetries: 1 }));
+const getClient = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 6_000, maxRetries: 0 }));
 
 export async function extract(req: ExtractRequest): Promise<ExtractResult> {
-  if (config.keys.anthropic !== 'set') return { status: 'not_set' };
+  const st = llmStatus();
+  if (st !== 'set') return { status: st };
   try {
     const res = await getClient().messages.create({
       model: config.llmModel,
@@ -72,7 +76,7 @@ export async function extract(req: ExtractRequest): Promise<ExtractResult> {
     const side = typeof input.side_question === 'string' ? input.side_question : null;
     return { status: 'ok', proposals, side };
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) return { status: 'error', reason: 'auth' };
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) { markKeyInvalid(); return { status: 'invalid_key' }; }
     if (err instanceof Anthropic.RateLimitError) return { status: 'error', reason: 'rate_limit' };
     if (err instanceof Anthropic.APIConnectionError) return { status: 'error', reason: 'network' };
     if (err instanceof Anthropic.APIError) return { status: 'error', reason: `api_${err.status ?? 'unknown'}` };

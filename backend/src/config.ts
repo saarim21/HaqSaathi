@@ -22,9 +22,9 @@ export const config = {
 };
 
 /** Public status only: never returns key values. */
-export function publicConfig() {
+export function publicConfig(key: 'set' | 'not_set' | 'invalid_key' = config.keys.anthropic) {
   return {
-    llm: { provider: config.llmProvider, key: config.keys.anthropic, adapterBuilt: config.llmProvider === 'anthropic' },
+    llm: { provider: config.llmProvider, key, adapterBuilt: config.llmProvider === 'anthropic' },
     speech: {
       provider: config.speechProvider,
       sarvam: config.keys.sarvam,

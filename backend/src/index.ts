@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { config } from './config.js';
 import { fastifyOptions } from './middleware/logging.js';
+import { registerRateLimit } from './middleware/guard.js';
 import { registerStaticSpa } from './middleware/static-spa.js';
 import { healthRoutes } from './features/health/route.js';
 import { configRoutes } from './features/config/route.js';
@@ -9,6 +10,7 @@ import { eligibilityMatchRoutes } from './features/eligibility-match/route.js';
 
 const app = Fastify(fastifyOptions);
 
+registerRateLimit(app);
 healthRoutes(app);
 configRoutes(app);
 extractRoutes(app);

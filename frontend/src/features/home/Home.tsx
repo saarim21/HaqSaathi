@@ -19,7 +19,7 @@ type Props = {
 
 export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, config, voiceSupported, themeButton }: Props) {
   const t = UI[lang];
-  const keyLabel = (k: 'set' | 'not_set' | undefined, built: boolean) => (k === 'set' ? (built ? t.available : t.keyUnused) : t.keyNotSet);
+  const keyLabel = (k: 'set' | 'not_set' | 'invalid_key' | undefined, built: boolean) => (k === 'invalid_key' ? t.keyRejected : k === 'set' ? (built ? t.available : t.keyUnused) : t.keyNotSet);
   return (
     <div className="pt-safe flex min-h-full flex-col px-4 pb-6 md:px-8">
       <header className="flex items-center justify-between py-4">

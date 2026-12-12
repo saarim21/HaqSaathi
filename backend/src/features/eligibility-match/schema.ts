@@ -12,6 +12,7 @@ export type MatchRequest = z.infer<typeof MatchRequest>;
 export type MatchResult =
   | { status: 'ok'; value: string | null }
   | { status: 'not_set' }
+  | { status: 'invalid_key' }
   | { status: 'error'; reason: string };
 
 /** The model may only pick one of the options the browser offered; anything else is "no match". */

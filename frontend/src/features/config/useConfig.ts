@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export type ServerConfig = {
-  llm: { provider: string; key: 'set' | 'not_set'; adapterBuilt: boolean };
+  llm: { provider: string; key: 'set' | 'not_set' | 'invalid_key'; adapterBuilt: boolean };
   speech: { provider: string; sarvam: 'set' | 'not_set'; wispr: 'set' | 'not_set'; adaptersBuilt: boolean };
 };
 
