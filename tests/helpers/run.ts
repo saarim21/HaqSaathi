@@ -1,8 +1,8 @@
 import { createSession, dispatch, startSession, type Language, type SessionState, type EngineResponse } from '@shared/engine';
 
-export function converse(turns: string[], language: Language = 'hi') {
+export function converse(turns: string[], language: Language = 'hi', opts: { easy?: boolean } = {}) {
   let now = 1_700_000_000_000;
-  let { state, response } = startSession(createSession({ sessionId: 'test', language, mode: 'nokey', now }));
+  let { state, response } = startSession(createSession({ sessionId: 'test', language, mode: 'nokey', now, easy: opts.easy }));
   const responses: EngineResponse[] = [response];
   for (const text of turns) {
     now += 1000;

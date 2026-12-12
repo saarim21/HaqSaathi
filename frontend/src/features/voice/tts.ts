@@ -102,6 +102,10 @@ export async function hasVoiceFor(lang: 'hi' | 'en') {
   return rankVoices(voices, lang).length > 0;
 }
 
+/** Easy mode (spec 016 AC-5): slower speech with a pause between sentences. */
+let easySpeech = false;
+export function setEasySpeech(on: boolean) { easySpeech = on; }
+
 function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: string[], lang: 'hi' | 'en', myGen: number): Promise<'ok' | 'error' | 'cancelled'> {
   return (async () => {
     for (const chunk of chunks) {
@@ -110,12 +114,13 @@ function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: st
         const u = new SpeechSynthesisUtterance(chunk);
         u.voice = voice;
         u.lang = voice.lang;
-        u.rate = lang === 'hi' ? 0.95 : 1;
+        u.rate = easySpeech ? 0.8 : lang === 'hi' ? 0.95 : 1;
         u.onend = () => resolve('ok');
         u.onerror = (e) => resolve(e.error === 'interrupted' || e.error === 'canceled' ? 'ok' : 'error');
         s.speak(u);
       });
       if (r === 'error') return 'error';
+      if (easySpeech) await new Promise((res) => setTimeout(res, 300)); // a breath between sentences
     }
     return myGen === generation ? 'ok' : 'cancelled';
   })();

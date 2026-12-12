@@ -11,6 +11,7 @@ export function MicButton({ state, onTap, label, disabled }: { state: MicState; 
       disabled={disabled}
       aria-label={label}
       aria-pressed={listening}
+      data-mic
       className={`relative grid h-16 w-16 shrink-0 place-items-center rounded-full text-cream transition active:scale-95 disabled:opacity-40
         ${listening ? 'bg-flame' : err ? 'bg-ink-muted' : state === 'speaking' ? 'bg-brand-600' : 'bg-ink'}`}
     >

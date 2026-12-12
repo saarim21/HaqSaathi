@@ -76,6 +76,7 @@ export const en: Strings = {
   recallNone: "I haven't noted any names yet.",
   notYet: 'name not given yet',
   sameName: (n: string, who: string) => `I heard "${n}" again, the same as before, so voice may be mishearing this name. Please type ${who === 'You' ? 'your correct name' : `your ${who.toLowerCase()}'s correct name`} below and press Send.`,
+  easy: { yesNo: 'Just say yes or no.', number: 'Just say a number, like four.', area: 'Say village or town.', name: 'Say the name slowly.' },
   offTopic: "I can only help with preparing a ration card application, so I can't answer that. Let's continue.",
   abuse: "I understand this can be frustrating. I'm here to help — let's try again.",
   help: 'You can answer by speaking, typing or tapping a button. To fix a mistake, say e.g. "not Gaya, Patna".',

@@ -122,6 +122,9 @@ export function applyAction(state: SessionState, raw: unknown): ApplyResult {
     case 'change_language':
       s.language = a.language;
       break;
+    case 'set_easy':
+      if (a.on) s.easy = true; else delete s.easy;
+      break;
     case 'confirm_review':
       s.reviewConfirmed = true;
       break;

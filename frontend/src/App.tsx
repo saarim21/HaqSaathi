@@ -6,7 +6,7 @@ import { UI } from '@frontend/features/i18n/ui';
 import { ModeBadge } from '@frontend/components/ui';
 import { micReducer } from '@frontend/features/voice/micMachine';
 import { webSpeechSTT } from '@frontend/features/voice/webspeech';
-import { holdSpeech, speak, stopSpeaking, stopSpeakingAndWait, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
+import { holdSpeech, setEasySpeech, speak, stopSpeaking, stopSpeakingAndWait, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
 import { DEMO_SCRIPT } from '@frontend/features/demo/script';
 import { Home } from '@frontend/features/home/Home';
 import { Conversation } from '@frontend/features/conversation/Conversation';
@@ -22,11 +22,12 @@ const readPref = <T,>(k: string, d: T): T => { try { const v = localStorage.getI
 const writePref = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
 export default function App() {
-  const { state, messages, last, start, send, reset, thinking } = useSession();
+  const { state, messages, last, start, send, reset, thinking, setEasyMode } = useSession();
   const { config, liveAvailable } = useConfig();
   const [homeLang, setHomeLang] = useState<Language>(() => readPref('hs.lang', 'hi'));
   const [screen, setScreen] = useState<Screen>('home');
   const [muted, setMuted] = useState<boolean>(() => readPref('hs.muted', false));
+  const [easy, setEasy] = useState<boolean>(() => readPref('hs.easy', false));
   const [dark, setDark] = useState<boolean>(() => readPref('hs.dark', typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches));
   const [mic, micDispatch] = useReducer(micReducer, 'idle');
   const [interim, setInterim] = useState('');
@@ -47,6 +48,13 @@ export default function App() {
 
   useEffect(() => { writePref('hs.lang', homeLang); }, [homeLang]);
   useEffect(() => { writePref('hs.muted', muted); }, [muted]);
+  // Easy mode (spec 016): slower voice, more patient listening, bigger UI, answer hints.
+  useEffect(() => {
+    writePref('hs.easy', easy);
+    if (easy) document.documentElement.dataset.easy = '1'; else delete document.documentElement.dataset.easy;
+    setEasySpeech(easy);
+    setEasyMode(easy);
+  }, [easy, setEasyMode]);
   useEffect(() => {
     writePref('hs.dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -130,12 +138,12 @@ export default function App() {
         if (e === 'no_speech' && !noSpeechPrompted.current) { noSpeechPrompted.current = true; void say(t.noSpeech, lang); }
       },
       onEnd: () => { holdSpeech(false); micDispatch({ type: 'END' }); },
-    });
-  }, [mic, lang, handleSend, screen, state, say, t]);
+    }, { easy });
+  }, [mic, lang, handleSend, screen, state, say, t, easy]);
 
   const beginSession = (m: Mode) => {
     if (!muted) primeSpeech(); // unlocks speech on iPhone: must run inside the tap
-    const r = start(homeLang, m);
+    const r = start(homeLang, m, easy);
     setScreen('chat');
     setDemoStep(0);
     setDemoAuto(false);
@@ -182,6 +190,9 @@ export default function App() {
       <span className="truncate">{t.home}</span>
     </button>
   );
+  const easyButton = (
+    <button onClick={() => setEasy(!easy)} aria-pressed={easy} className={`grid h-11 w-11 place-items-center rounded-lg border text-sm font-bold ${easy ? 'border-ink bg-lilac text-ink' : 'border-sand-400'}`} aria-label={t.easyMode} title={t.easyMode}>A+</button>
+  );
   const muteButton = (
     <button onClick={() => { if (!muted) stopSpeaking(); setMuted(!muted); }} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={muted ? t.unmute : t.mute}>{muted ? '🔇' : '🔊'}</button>
   );
@@ -202,6 +213,7 @@ export default function App() {
             {homeButton}
             <div className="flex-1" />
             <button onClick={() => { stopSpeaking(); setHomeLang(lang === 'hi' ? 'en' : 'hi'); }} className="grid h-11 min-w-11 place-items-center rounded-lg border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
+            {easyButton}
             {muteButton}
             {themeButton}
           </div>
@@ -220,7 +232,7 @@ export default function App() {
   if (!state || screen === 'home') {
     return (
       <div className="mx-auto min-h-full max-w-6xl">
-        <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
+        <Home easy={easy} setEasy={setEasy} themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
       </div>
@@ -239,6 +251,7 @@ export default function App() {
         {homeButton}
         <div className="flex-1" />
         <button onClick={() => handleSend(lang === 'hi' ? 'english mein' : 'hindi mein', 'button')} className="grid h-11 min-w-11 place-items-center rounded-lg border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
+        {easyButton}
         {muteButton}
         {themeButton}
         </div>

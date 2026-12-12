@@ -58,6 +58,8 @@ export type Pending = z.infer<typeof Pending>;
 export const SessionState = z.object({
   sessionId: z.string(),
   language: Language,
+  /** Easy mode (spec 016 AC-6): questions end with a short "how to answer" hint. */
+  easy: z.boolean().optional(),
   mode: Mode,
   workflow: Workflow.nullable(),
   intentConfidence: z.number().min(0).max(1),
@@ -91,10 +93,11 @@ export const SessionState = z.object({
 });
 export type SessionState = z.infer<typeof SessionState>;
 
-export function createSession(opts: { sessionId: string; language: Language; mode: Mode; now: number }): SessionState {
+export function createSession(opts: { sessionId: string; language: Language; mode: Mode; now: number; easy?: boolean }): SessionState {
   return SessionState.parse({
     sessionId: opts.sessionId,
     language: opts.language,
+    ...(opts.easy ? { easy: true } : {}),
     mode: opts.mode,
     workflow: null,
     intentConfidence: 0,
@@ -130,6 +133,7 @@ const MemberPatch = z.object({
 export const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('set_intent'), workflow: Workflow, confidence: z.number().min(0).max(1) }),
   z.object({ type: z.literal('set_location'), district: z.string().optional(), areaType: z.enum(['rural', 'urban']).optional() }),
+  z.object({ type: z.literal('set_easy'), on: z.boolean() }),
   z.object({ type: z.literal('set_household_size'), count: z.number().int().min(1).max(30) }),
   z.object({ type: z.literal('add_member'), relation: Relation, name: z.string().max(60).optional(), age: z.number().int().min(AGE_UNKNOWN).max(120).optional() }),
   z.object({ type: z.literal('update_member'), id: z.string(), patch: MemberPatch }),

@@ -28,7 +28,7 @@ const mapError = (e: string): STTError =>
 export const webSpeechSTT: STTProvider = {
   id: 'webspeech',
   supported: () => ctor() !== null,
-  listen(lang, h: STTHandlers) {
+  listen(lang, h: STTHandlers, opts) {
     const C = ctor();
     if (!C) { h.onError('unsupported'); h.onEnd(); return { stop: () => {} }; }
     const rec = new C();
@@ -56,7 +56,7 @@ export const webSpeechSTT: STTProvider = {
       const shown = `${best} ${interim}`.trim();
       if (interim) h.onInterim(shown);
       clearTimeout(silence);
-      silence = setTimeout(stop, silenceDelay(shown));
+      silence = setTimeout(stop, silenceDelay(shown, !!opts?.easy));
     };
     rec.onerror = (e) => { errored = true; h.onError(mapError(e.error)); };
     rec.onend = () => {

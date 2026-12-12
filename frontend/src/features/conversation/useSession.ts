@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProposals } from './llmClient';
-import { SessionState as SessionStateSchema, createSession, dispatch, isUndo, llmRequest, needsLlm, startSession, undoResponse, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
+import { SessionState as SessionStateSchema, createSession, setEasy, dispatch, isUndo, llmRequest, needsLlm, startSession, undoResponse, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
 
 export type Message = { id: string; role: 'user' | 'bot'; text: string; source?: InputSource; facts?: string[]; simulated?: boolean; label?: string };
 
@@ -34,8 +34,8 @@ export function useSession() {
 
   useEffect(() => { save(state ? { state, messages, last } : null); }, [state, messages, last]);
 
-  const start = useCallback((language: Language, mode: Mode) => {
-    const r = startSession(createSession({ sessionId: uid(), language, mode, now: Date.now() }));
+  const start = useCallback((language: Language, mode: Mode, easy = false) => {
+    const r = startSession(createSession({ sessionId: uid(), language, mode, now: Date.now(), easy }));
     setState(r.state);
     setLast(r.response);
     setMessages([{ id: uid(), role: 'bot', text: r.response.text, facts: r.response.facts }]);
@@ -78,5 +78,13 @@ export function useSession() {
 
   const reset = useCallback(() => { undoStack.current = []; setState(null); setMessages([]); setLast(null); save(null); }, []);
 
-  return { state, messages, last, start, send, reset, thinking };
+  /** Easy mode toggled mid-session: through the reducer, takes effect from the next question. */
+  const setEasyMode = useCallback((on: boolean) => {
+    const s = stateRef.current;
+    if (!s || !!s.easy === on) return;
+    const next = setEasy(s, on);
+    stateRef.current = next; setState(next);
+  }, []);
+
+  return { state, messages, last, start, send, reset, thinking, setEasyMode };
 }

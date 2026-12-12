@@ -4,10 +4,14 @@
 const HOLD = new Set(['aur', 'and', 'umm', 'um', 'uh', 'hmm', 'matlab', 'toh', 'to', 'ki', 'ke', 'ka', 'phir', 'so', 'but', 'lekin', 'par', 'या', 'और', 'तो', 'मतलब', 'कि', 'के', 'का', 'फिर', 'लेकिन', 'पर', 'or', 'ya']);
 export const SILENCE_MS = 1800;
 export const HOLD_MS = 3000;
+/** Easy mode (spec 016 AC-5): more patience for slower speakers. */
+export const EASY_SILENCE_MS = 3000;
+export const EASY_HOLD_MS = 4500;
 
-export function silenceDelay(text: string): number {
+export function silenceDelay(text: string, easy = false): number {
   const last = text.trim().toLowerCase().split(/\s+/).pop() ?? '';
-  return HOLD.has(last.replace(/[.,!?।]/g, '')) ? HOLD_MS : SILENCE_MS;
+  const hold = HOLD.has(last.replace(/[.,!?।]/g, ''));
+  return easy ? (hold ? EASY_HOLD_MS : EASY_SILENCE_MS) : hold ? HOLD_MS : SILENCE_MS;
 }
 
 type Result = ArrayLike<{ transcript: string }>;

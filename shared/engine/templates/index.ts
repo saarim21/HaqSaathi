@@ -30,7 +30,18 @@ export function districtName(id: string | null, lang: Language) {
   return d ? (lang === 'hi' ? d.hi : d.en) : '';
 }
 
+/** Easy mode: end the question with how to answer it (spec 016 AC-6). */
 export function questionText(q: string, state: SessionState): { text: string; options: Option[]; facts: string[] } {
+  const r = baseQuestionText(q, state);
+  if (!state.easy) return r;
+  const S = strings(state.language);
+  const yesNo = r.options.length >= 2 && r.options[0].value === 'haan' && r.options[1].value === 'nahi';
+  const count = q === 'household_size' || q.startsWith('group_count:') || q.startsWith('member_age:');
+  const hint = yesNo ? S.easy.yesNo : count ? S.easy.number : q === 'area_type' ? S.easy.area : q.startsWith('member_name:') ? S.easy.name : '';
+  return hint ? { ...r, text: `${r.text} ${hint}` } : r;
+}
+
+function baseQuestionText(q: string, state: SessionState): { text: string; options: Option[]; facts: string[] } {
   const lang = state.language;
   const S = strings(lang);
   const yn = [{ label: S.yes, value: 'haan' }, { label: S.no, value: 'nahi' }];

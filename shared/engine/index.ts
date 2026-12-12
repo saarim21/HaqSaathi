@@ -15,6 +15,8 @@ export { calcEntitlement } from './entitlement';
 export { requiredDocIds, headOfHousehold, documentSummary, missingMemberFields } from './rules';
 export { memberLabel, relationLabel, districtName, strings, type Option } from './templates';
 export { normaliseText } from './normalise';
+/** UI toggle for Easy mode; goes through the reducer like every state change. */
+export const setEasy = (state: SessionState, on: boolean): SessionState => applyAction(state, { type: 'set_easy', on }).state;
 export { cleanUtterance, MAX_UTTERANCE, type Cleaned } from './utterance';
 export { llmRequest, needsLlm, LLM_ACTION_TYPES, type LlmRequest } from './llm';
 

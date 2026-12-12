@@ -13,5 +13,5 @@ export interface STTProvider {
   id: 'webspeech' | 'sarvam' | 'wispr';
   supported(): boolean;
   /** Starts one push-to-talk turn. Returns a stop function. */
-  listen(lang: 'hi' | 'en', h: STTHandlers): { stop: () => void };
+  listen(lang: 'hi' | 'en', h: STTHandlers, opts?: { easy?: boolean }): { stop: () => void };
 }

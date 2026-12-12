@@ -103,6 +103,14 @@ body::before {
 }
 @keyframes hs-parallax { to { transform: translate3d(0, -14vh, 0) scale(1.1); } }
 
+/* Easy mode (spec 016 AC-7): everything rem-based grows, answers become big two-per-row targets, the mic grows. */
+html[data-easy="1"] { font-size: 115%; }
+[data-easy="1"] [data-options] { flex-wrap: wrap; overflow: visible; }
+[data-easy="1"] [data-options] > button { flex: 1 1 40%; min-height: 56px; font-size: 1.05rem; }
+[data-easy="1"] [data-mic] { width: 4.25rem; height: 4.25rem; }
+[data-easy="1"] form button[type="submit"] { padding-left: .75rem; padding-right: .75rem; }
+[data-easy="1"] [data-secondary] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none; }
   button[class] { transition: none; }

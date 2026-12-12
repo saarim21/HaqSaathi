@@ -54,7 +54,7 @@ export function Conversation({ lang, messages, last, mic, interim, onMic, voiceS
         ) : (
           <>
             {last && last.options.length > 0 && (
-              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              <div data-options className="mb-2 flex gap-2 overflow-x-auto pb-1">
                 {last.options.map((o) => (
                   <button key={o.label} onClick={() => onSend(o.value, 'button', o.label)} className="min-h-[44px] shrink-0 rounded-full border border-ink bg-paper px-3.5 py-2 text-sm font-medium text-ink active:bg-lilac">{o.label}</button>
                 ))}
@@ -64,14 +64,14 @@ export function Conversation({ lang, messages, last, mic, interim, onMic, voiceS
             {showFallback && <p className="mb-2 rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{mic.startsWith('error_') ? t.mic[mic] : t.voiceFallback}</p>}
             {/* Status and playback controls sit above the input so they never crowd the mic. */}
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-xs text-ink-muted">{voiceSupported ? t.mic[mic].split('.')[0] : t.mic.error_unsupported}{voiceInfo && <span className="ml-1">· {t.voiceLabel}: {voiceInfo.name}{voiceInfo.romanized ? ` (${t.romanNote})` : ''}</span>}</span>
+              <span className="min-w-0 truncate text-xs text-ink-muted">{voiceSupported ? t.mic[mic].split('.')[0] : t.mic.error_unsupported}{voiceInfo && <span data-secondary className="ml-1">· {t.voiceLabel}: {voiceInfo.name}{voiceInfo.romanized ? ` (${t.romanNote})` : ''}</span>}</span>
               <span className="flex shrink-0 gap-2">
                 <button onClick={onReplay} className="min-h-[36px] rounded-full border border-sand-400 bg-paper px-3 text-xs font-semibold text-ink">🔊 {t.replay}</button>
                 {speaking && <button onClick={onStopSpeaking} className="min-h-[36px] rounded-full border border-ink bg-paper px-3 text-xs font-semibold text-ink">■ {t.stop}</button>}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <form className="flex flex-1 items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onSend(text.trim(), 'typed'); setText(''); } }}>
+              <form className="flex min-w-0 flex-1 items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onSend(text.trim(), 'typed'); setText(''); } }}>
                 <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.typeHere} aria-label={t.typeHere}
                   className="min-w-0 flex-1 rounded-full border border-sand-400 px-4 py-3 text-base outline-none focus:border-ink bg-paper" />
                 <button type="submit" className="rounded-full bg-ink px-4 py-3 text-sm font-semibold text-cream">{t.send}</button>

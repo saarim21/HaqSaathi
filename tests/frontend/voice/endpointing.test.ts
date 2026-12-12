@@ -16,3 +16,11 @@ describe('recognition alternatives', () => {
   });
   it('empty when nothing final', () => expect(alternatives([])).toEqual([]));
 });
+
+import { EASY_HOLD_MS, EASY_SILENCE_MS } from '@frontend/features/voice/endpointing';
+describe('Easy mode patience (spec 016 AC-5)', () => {
+  it('waits longer, and longer still after a connector', () => {
+    expect(silenceDelay('hum chaar log hain', true)).toBe(EASY_SILENCE_MS);
+    expect(silenceDelay('hum chaar log aur', true)).toBe(EASY_HOLD_MS);
+  });
+});
