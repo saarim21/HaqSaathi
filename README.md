@@ -32,8 +32,8 @@ Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
   - A seeded stress test sends 5,000 random turns through both flows. See [`docs/mentor-test.md`](docs/mentor-test.md) for things to try.
 - **Voice-first extras:**
   - **Mixed Hindi and English** in one sentence works, including English words that Chrome writes in Devanagari ("डिस्ट्रिक्ट", "वाइफ").
-  - **Easy mode (आसान मोड):** slower speech, more time to answer, bigger buttons, and a short "how to answer" hint after each question.
-  - **"What happens next":** ask "aage kya karna hai", or see it on the end screen. It reads the portal and RTPS route, the documents you still lack, the time it takes and the helpline, all from verified KB facts. "Remind me" adds a calendar reminder.
+  - **Easy mode (आसान मोड, the A+ button on both screens):** slower speech, more time to answer, bigger buttons, and a short "how to answer" hint after each question.
+  - **"What happens next":** ask "aage kya karna hai", or see it on the end screen. It reads the portal and RTPS route, the documents you still lack, the time it takes and the helpline, all from verified KB facts.
   - **Share on WhatsApp:** a 10-line summary to show at the counter, which can also be read aloud. It contains no Aadhaar number or OTP.
 
 ## How it works

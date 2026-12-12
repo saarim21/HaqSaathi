@@ -43,9 +43,9 @@ Things to try off-script, and what HaqSaathi should do. Everything here works wi
 |---|---|---|
 | "mera district Muzaffarpur hai and we are five log" | Both understood; replies stay in your language | `codeswitch.test.ts`, S64 |
 | "मेरा डिस्ट्रिक्ट पटना है", "वाइफ और एक सन" (English words in Devanagari) | Understood | `codeswitch.test.ts`, S65 |
-| Turn on **आसान मोड / Easy mode** | Bigger buttons, slower voice, waits longer, each question ends with "बस हाँ या नहीं बोलिए" etc. | `easy.test.ts` |
+| Tap **A+ (आसान मोड / Easy mode)** in the top bar of either screen | Bigger buttons, slower voice, waits longer, each question ends with "बस हाँ या नहीं बोलिए" etc. | `easy.test.ts` |
 | "aage kya karna hai" mid-flow | Portal and RTPS route, documents you said you lack, time, helpline; then the same question | S68, `next-steps.test.ts` |
-| Finish a journey | End screen reads "आगे क्या करें"; "Remind me" downloads a calendar file with no names | `ics.test.ts` |
+| Finish a journey | End screen shows and reads "आगे क्या करें" | `next-steps.test.ts` |
 | Tap **Share (WhatsApp)** on the end screen or scheme results | Short summary, no Aadhaar/OTP; scheme text never says "eligible" | `share.test.ts` |
 
 ## Voice and network

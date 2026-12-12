@@ -15,10 +15,9 @@ type Props = {
   lang: Language; setLang: (l: Language) => void;
   onSchemes: () => void; onStart: () => void; onDemo: () => void; onContinue?: () => void;
   config: ServerConfig | null; voiceSupported: boolean; themeButton: ReactNode;
-  easy: boolean; setEasy: (on: boolean) => void;
 };
 
-export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, config, voiceSupported, themeButton, easy, setEasy }: Props) {
+export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, config, voiceSupported, themeButton }: Props) {
   const t = UI[lang];
   const keyLabel = (k: 'set' | 'not_set' | 'invalid_key' | undefined, built: boolean) => (k === 'invalid_key' ? t.keyRejected : k === 'set' ? (built ? t.available : t.keyUnused) : t.keyNotSet);
   return (
@@ -59,11 +58,6 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
               </button>
             ))}
           </div>
-          <button onClick={() => setEasy(!easy)} role="switch" aria-checked={easy}
-            className={`mt-3 flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left ${easy ? 'border-ink bg-lilac' : 'border-sand-400 bg-paper'}`}>
-            <span><span className="block font-semibold text-ink">{t.easyMode}</span><span className="block text-xs text-ink-soft">{t.easyHint}</span></span>
-            <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${easy ? 'bg-ink' : 'bg-sand-400'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-paper transition-all ${easy ? 'left-[22px]' : 'left-0.5'}`} /></span>
-          </button>
           <p className="mt-2 text-sm text-ink-muted">{t.moreLangs}</p>
 
           <button onClick={onSchemes} className="mt-5 w-full rounded-2xl border border-ink bg-lilac px-4 py-4 text-left text-ink hover:bg-lilac-200 active:bg-lilac-200">

@@ -191,7 +191,7 @@ export default function App() {
     </button>
   );
   const easyButton = (
-    <button onClick={() => setEasy(!easy)} aria-pressed={easy} className={`grid h-11 w-11 place-items-center rounded-lg border text-sm font-bold ${easy ? 'border-ink bg-lilac text-ink' : 'border-sand-400'}`} aria-label={t.easyMode} title={t.easyMode}>A+</button>
+    <button onClick={() => setEasy(!easy)} aria-pressed={easy} className={`flex h-11 min-w-11 items-center justify-center rounded-lg border px-2.5 text-sm font-bold ${easy ? 'border-ink bg-lilac text-ink' : 'border-sand-400'}`} aria-label={t.easyMode} title={t.easyHint}>A+<span className="ml-1 hidden text-xs sm:inline">{t.easyMode}</span></button>
   );
   const muteButton = (
     <button onClick={() => { if (!muted) stopSpeaking(); setMuted(!muted); }} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={muted ? t.unmute : t.mute}>{muted ? '🔇' : '🔊'}</button>
@@ -232,7 +232,7 @@ export default function App() {
   if (!state || screen === 'home') {
     return (
       <div className="mx-auto min-h-full max-w-6xl">
-        <Home easy={easy} setEasy={setEasy} themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
+        <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
       </div>

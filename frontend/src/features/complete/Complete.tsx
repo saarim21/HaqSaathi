@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildDraft, draftToShortText, draftToText, type Language, type SessionState } from '@shared/engine';
 import { nextSteps } from '@shared/engine/templates';
-import { downloadIcs, reminderIcs } from './ics';
 import { shareText } from '@frontend/components/share';
 import { UI } from '@frontend/features/i18n/ui';
 import { Card, FactChips, StatusChip } from '@frontend/components/ui';
@@ -14,7 +13,6 @@ export function Complete({ state, onBack, say }: { state: SessionState; onBack: 
   // Spoken "what happens next" (spec 016 AC-9): same KB text on screen and aloud, read once on arrival.
   const next = nextSteps(state);
   useEffect(() => { say(next.text, lang); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const remind = () => downloadIcs(reminderIcs({ now: Date.now(), title: t.reminderTitle, description: next.text }));
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(draftToText(d, lang)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
@@ -35,7 +33,6 @@ export function Complete({ state, onBack, say }: { state: SessionState; onBack: 
         </div>
         <p className="text-sm leading-relaxed text-ink">{next.text}</p>
         <FactChips ids={next.facts} lang={lang} />
-        <button onClick={remind} className="mt-3 w-full rounded-xl border border-sand-400 py-3 text-sm font-semibold">📅 {t.remindMe}</button>
       </Card>
 
       <OpenPortalButton url={d.portalUrl} lang={lang} />
