@@ -31,6 +31,13 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-16 Schemes that depend on a government list (`listBased`, e.g. PM-JAY, NFSA) are never above "possibly".
 - AC-17 Results are about the person answering; a `note` line states conditions not asked (e.g. "Not for income-tax payers").
 
+### v3 (simple cards, spoken explanation)
+- AC-18 Result cards show only the scheme name and a one-line description, grouped as Likely / Possibly / Probably not.
+- AC-19 Tapping a card opens a dialog that speaks the explanation in the current language. Closing it stops speech; Replay and Stop are shown.
+- AC-20 The explanation lists every rule as a plain sentence marked met / not met / not answered, with the person's answer. Unanswered rules say "if yes…, if no…".
+- AC-21 The explanation lists documents to keep ready and how and where to apply, from the KB with a source; unverified items say "Needs official confirmation".
+- AC-22 The explanation is built from KB rules by templates, never by the AI; the forbidden-wording test covers it.
+
 ## Schemes
 v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`. As built: 31 schemes, 13 verified (PM Ujjwala, the three NSAP pensions, PM-KISAN, Vay Vandana, PM-SYM, APY, PM Vishwakarma, PM SVANidhi, Stand-Up India, PMAY-U 2.0, Ladki Bahin); the others are unverified.
 
