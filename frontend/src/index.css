@@ -49,22 +49,44 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* Liquid-glass look, CSS only (no WebGL: works on low-end phones, degrades to plain buttons).
    Light fills turn translucent and blur what is behind; every button gets a specular rim and a springy press. */
-:root { --glass-sheen: 255 255 255; --glass-a: .42; }
-:root[data-theme="dark"] { --glass-a: .14; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-a: .14; } }
+:root { --glass-sheen: 255 255 255; --glass-a: .55; --glass-fill: .4; }
+:root[data-theme="dark"] { --glass-a: .2; --glass-fill: .5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-a: .2; --glass-fill: .5; } }
 
 button[class] {
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  backdrop-filter: blur(14px) saturate(180%);
-  background-image: linear-gradient(180deg, rgb(var(--glass-sheen) / var(--glass-a)), rgb(var(--glass-sheen) / 0) 55%, rgb(var(--glass-sheen) / calc(var(--glass-a) / 3)));
-  box-shadow: inset 0 1px 0 rgb(var(--glass-sheen) / calc(var(--glass-a) * 1.4)), inset 0 -1px 1px rgb(0 0 0 / .06), 0 8px 20px -14px rgb(0 0 0 / .35);
+  -webkit-backdrop-filter: blur(20px) saturate(200%) brightness(1.05);
+  backdrop-filter: blur(20px) saturate(200%) brightness(1.05);
+  /* Specular highlight on top, clear middle, faint bounce light at the bottom. */
+  background-image:
+    radial-gradient(120% 60% at 30% 0%, rgb(var(--glass-sheen) / var(--glass-a)), transparent 60%),
+    linear-gradient(180deg, rgb(var(--glass-sheen) / calc(var(--glass-a) * .6)), rgb(var(--glass-sheen) / 0) 50%, rgb(var(--glass-sheen) / calc(var(--glass-a) / 2.5)));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--glass-sheen) / calc(var(--glass-a) * 1.6)),
+    inset 0 0 0 1px rgb(var(--glass-sheen) / calc(var(--glass-a) * .5)),
+    inset 0 -2px 4px rgb(0 0 0 / .07),
+    0 10px 24px -14px rgb(0 0 0 / .4);
   transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease, background-color .3s ease;
 }
 /* Light fills only: dark fills (cream text) stay opaque so text contrast holds. */
-button[class]:not([class*="text-cream"]) { --tw-bg-opacity: .62; }
-@media (hover: hover) { button[class]:hover:not(:disabled) { transform: translateY(-1px); } }
+button[class]:not([class*="text-cream"]) { --tw-bg-opacity: var(--glass-fill); }
+@media (hover: hover) {
+  button[class]:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(var(--glass-sheen) / calc(var(--glass-a) * 1.8)), inset 0 0 0 1px rgb(var(--glass-sheen) / calc(var(--glass-a) * .8)), inset 0 -2px 4px rgb(0 0 0 / .07), 0 14px 28px -14px rgb(0 0 0 / .45);
+  }
+}
 button[class]:active:not(:disabled) { transform: scale(.96); transition-duration: .12s; }
 button[class]:focus-visible { outline: 2px solid rgb(var(--c-ink)); outline-offset: 2px; }
+
+/* Panels and cards that already blur get the same glass edge: a lit top rim and a thin light border. */
+[class^="backdrop-blur"], [class*=" backdrop-blur"] { --glass-panel: 1; }
+@media (min-width: 768px) { [class*="md:backdrop-blur"] { --glass-panel: 1; } }
+[class*="backdrop-blur"] {
+  -webkit-backdrop-filter: blur(calc(28px * var(--glass-panel, 0))) saturate(calc(100% + 90% * var(--glass-panel, 0)));
+  backdrop-filter: blur(calc(28px * var(--glass-panel, 0))) saturate(calc(100% + 90% * var(--glass-panel, 0)));
+  box-shadow: inset 0 1px 0 rgb(var(--glass-sheen) / calc(var(--glass-a) * 1.3 * var(--glass-panel, 0))), inset 0 0 0 1px rgb(var(--glass-sheen) / calc(var(--glass-a) * .45 * var(--glass-panel, 0))), 0 24px 60px -30px rgb(0 0 0 / calc(.35 * var(--glass-panel, 0)));
+}
+@media print { [class*="backdrop-blur"], button[class] { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background-image: none; } }
 
 /* Parallax: soft colour fields behind the glass drift as the page (main) scrolls. Chrome/Safari 26+; static elsewhere. */
 body { timeline-scope: --page; }
@@ -72,9 +94,10 @@ main { scroll-timeline: --page block; }
 body::before {
   content: ''; position: fixed; inset: -20vh -10vw; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(38vmax 38vmax at 12% 18%, rgb(var(--c-lilac-600) / .32), transparent 70%),
-    radial-gradient(30vmax 30vmax at 88% 40%, rgb(var(--c-blush) / .32), transparent 70%),
-    radial-gradient(42vmax 42vmax at 45% 95%, rgb(var(--c-brand-500) / .16), transparent 70%);
+    radial-gradient(38vmax 38vmax at 12% 18%, rgb(var(--c-lilac-600) / .45), transparent 70%),
+    radial-gradient(30vmax 30vmax at 88% 40%, rgb(var(--c-blush) / .45), transparent 70%),
+    radial-gradient(42vmax 42vmax at 45% 95%, rgb(var(--c-brand-500) / .26), transparent 70%),
+    radial-gradient(26vmax 26vmax at 70% 8%, rgb(var(--c-saffron-500, 245 158 11) / .14), transparent 70%);
   animation: hs-parallax linear both;
   animation-timeline: --page;
 }
