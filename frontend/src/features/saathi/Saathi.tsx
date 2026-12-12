@@ -1,8 +1,7 @@
 // Saathi: the question-answering mascot (spec 017). Answers come from shared/assistant (KB facts only).
-// Location is read only after a tap, kept in this component's memory, and never stored or sent to our server.
 import { useEffect, useRef, useState } from 'react';
 import type { Language, SessionState } from '@shared/engine';
-import { answerQuestion, detectIntent, mapsUrl, SUGGESTED, type Answer, type Scheme } from '@shared/assistant';
+import { answerQuestion, SUGGESTED, type Answer, type Scheme } from '@shared/assistant';
 import { StatusChip } from '@frontend/components/ui';
 import { UI } from '@frontend/features/i18n/ui';
 import { webSpeechSTT } from '@frontend/features/voice/webspeech';
@@ -36,8 +35,6 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
   const [mood, setMood] = useState<SaathiMood>('idle');
   const [q, setQ] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
   const [interim, setInterim] = useState('');
   const listenRef = useRef<{ stop: () => void } | null>(null);
@@ -55,11 +52,11 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     setMood((m) => (m === 'speaking' ? 'happy' : m));
   };
 
-  const ask_ = (text: string, opts: { scheme?: Scheme; coords?: { lat: number; lng: number } | null } = {}) => {
+  const ask_ = (text: string, opts: { scheme?: Scheme } = {}) => {
     const clean = text.trim(); if (!clean) return;
     onActivate(); stopSpeaking();
-    setQ(clean); setNote(''); setMood('thinking');
-    const a = answerQuestion(clean, { lang, scheme: opts.scheme ?? scheme, district: session?.location.district ?? null, coords: opts.coords !== undefined ? opts.coords : coords, session: session ?? undefined });
+    setQ(clean); setMood('thinking');
+    const a = answerQuestion(clean, { lang, scheme: opts.scheme ?? scheme, district: session?.location.district ?? null, session: session ?? undefined });
     if (a.scheme) setScheme(a.scheme);
     setAnswer(a);
     setTimeout(() => { if (!a.known) setMood('confused'); void talk(a.text).then(() => { if (!a.known) setMood('confused'); }); }, 350);
@@ -89,16 +86,6 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     }, { easy });
   };
 
-  const useLocation = () => {
-    if (!('geolocation' in navigator)) { setNote(t.saathi.locDenied); return; }
-    setNote(t.saathi.locating);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { const c = { lat: p.coords.latitude, lng: p.coords.longitude }; setCoords(c); setNote(''); ask_(q || SUGGESTED[scheme][lang].find((s) => detectIntent(s) === 'nearest') || '', { coords: c }); },
-      () => setNote(t.saathi.locDenied),
-      { timeout: 10_000, maximumAge: 600_000 },
-    );
-  };
-
   const chip = 'rounded-full border border-sand-400 px-3 py-2 text-left text-sm';
   return (
     <>
@@ -123,7 +110,7 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
                 <h2 id="saathi-title" className="font-serif text-xl font-medium">{t.saathi.title}</h2>
                 <p className="text-ink-soft">{t.saathi.hint}</p>
               </div>
-              <button onClick={() => { stopSpeaking(); setLang(lang === 'hi' ? 'en' : 'hi'); setAnswer(null); setNote(''); }}
+              <button onClick={() => { stopSpeaking(); setLang(lang === 'hi' ? 'en' : 'hi'); setAnswer(null); }}
                 aria-label={lang === 'hi' ? 'English' : 'हिंदी'} className="min-h-[44px] min-w-[44px] rounded-full border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
               <button onClick={close} aria-label={t.close} className="min-h-[44px] min-w-[44px] rounded-full border border-sand-400 text-lg">✕</button>
             </div>
@@ -153,17 +140,13 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {answer.actions.map((a, i) => {
-                    if (a.type === 'use_location') return <button key={i} onClick={useLocation} className="min-h-[44px] rounded-lg border border-ink bg-lilac px-3 font-semibold text-ink">📍 {t.saathi.useLocation}</button>;
                     if (a.type === 'pick_scheme') return <button key={i} onClick={() => ask_(q, { scheme: a.scheme })} className="min-h-[44px] rounded-lg border border-sand-400 px-3 font-semibold">{a.label}</button>;
-                    const href = a.type === 'open_maps' ? mapsUrl(a.query) : a.url;
-                    return <a key={i} href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-lg border border-sand-400 px-3 font-semibold">{a.type === 'open_maps' ? '🗺️' : '↗'} {a.label}</a>;
+                    return <a key={i} href={a.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-lg border border-sand-400 px-3 font-semibold">↗ {a.label}</a>;
                   })}
                   <button onClick={() => void talk(answer.text)} className="min-h-[44px] rounded-lg border border-sand-400 px-3 font-semibold">🔊 {t.replay}</button>
                 </div>
-                {answer.actions.some((a) => a.type === 'open_maps') && <p className="mt-1 text-[11px] text-ink-muted">{t.saathi.mapsNote}</p>}
               </div>
             )}
-            {note && <p className="text-xs text-ink-soft">{note}</p>}
 
             <div className="flex flex-wrap gap-2">
               {SUGGESTED[scheme][lang].map((s) => <button key={s} onClick={() => ask_(s)} className={chip}>{s}</button>)}

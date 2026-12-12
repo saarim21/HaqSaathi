@@ -53,7 +53,7 @@ Things to try off-script, and what HaqSaathi should do. Everything here works wi
 | Try | Expected | Proof |
 |---|---|---|
 | Tap the mascot, then "स्टेटस कैसे देखूँ?" | RTPS-number steps with "needs confirmation" label and the RCMS link | `assistant.test.ts` |
-| Type "mere paas ka office", then tap **Use my location** (or "main Gaya mein hoon") | "You are probably in X district", RTPS counter / CSC, Maps buttons | `assistant.test.ts` |
+| Type "mere paas ka office" (or "main Gaya mein hoon, paas ka office") | Block RTPS counter / CSC, and "For Gaya district" when a district is said or known; no location is asked | `assistant.test.ts` |
 | Switch to **Ayushman Vay Vandana (70+)**, ask "kaise banega" / "appointment chahiye?" | App / portal / CSC route (verified); "no appointment system found" (needs confirmation) | eval Saathi Q9–Q14 |
 | In the ration chat, say "helpline kya hai" | Chat says it passed the question to Saathi; Saathi opens with 1800-3456-194; chat asks its question again | S18, S19, S69 |
 | "mere paas photo hai" at the documents step | Recorded as a document, not sent to Saathi | S71 |

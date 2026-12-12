@@ -1,8 +1,7 @@
-// Spec 017: Saathi understands questions, picks the scheme, answers from the KB only, and uses location on-device.
+// Spec 017: Saathi understands questions, picks the scheme, answers from the KB only. No location is used.
 import { describe, expect, it } from 'vitest';
-import { answerQuestion, detectIntent, detectScheme, nearestDistrict, SUGGESTED, type Intent, type Scheme } from '@shared/assistant';
+import { answerQuestion, detectIntent, detectScheme, SUGGESTED, type Intent, type Scheme } from '@shared/assistant';
 import { FAQ, factById } from '@shared/kb';
-import { DISTRICT_HQ } from '@shared/kb/bihar/district-hq';
 
 const Q: Array<[string, Intent, Scheme | null]> = [
   ['helpline kya hai', 'helpline', null], ['हेल्पलाइन नंबर बताओ', 'helpline', null], ['whom can I contact', 'helpline', null],
@@ -62,33 +61,15 @@ describe('Saathi answers', () => {
     expect(a.known).toBe(false);
     expect(a.text).toContain(factById('helpline').text.hi);
   });
-  it('near me without location asks for it; with a district or coordinates it names it and offers Maps', () => {
+  it('near me uses no location: KB office types, plus the district if said or known from the chat', () => {
     const none = answerQuestion('mere paas ka office', { lang: 'hi', scheme: 'ration' });
-    expect(none.actions[0]).toEqual({ type: 'use_location' });
-    const said = answerQuestion('main Gaya mein hoon, paas ka office', { lang: 'en', scheme: 'ration' });
-    expect(said.text).toContain('Gaya');
-    expect(said.actions.some((x) => x.type === 'open_maps' && x.query.includes('Gaya'))).toBe(true);
-    const [la, ln] = DISTRICT_HQ.patna;
-    const gps = answerQuestion('nearest office', { lang: 'en', scheme: 'ration', coords: { lat: la + 0.02, lng: ln - 0.01 } });
-    expect(gps.text).toMatch(/probably in Patna/);
-    const vv = answerQuestion('paas ka aspatal', { lang: 'hi', district: 'gaya' });
+    expect(none.text).toContain('RTPS');
+    expect(JSON.stringify(none.actions)).not.toMatch(/location|maps/);
+    expect(answerQuestion('main Gaya mein hoon, paas ka office', { lang: 'en', scheme: 'ration' }).text).toContain('For Gaya district');
+    expect(answerQuestion('nearest office', { lang: 'en', scheme: 'ration', district: 'patna' }).text).toContain('Patna');
+    const vv = answerQuestion('paas ka aspatal', { lang: 'hi' });
     expect(vv.scheme).toBe('vayvandana');
     expect(vv.actions.some((x) => x.type === 'open_url' && x.url.includes('pmjay'))).toBe(true);
-  });
-  it('outside Bihar (Bangalore) never guesses a Bihar district', () => {
-    const blr = { lat: 13.07, lng: 77.73 };
-    const vv = answerQuestion('nearest hospital', { lang: 'en', scheme: 'vayvandana', coords: blr });
-    expect(vv.text).toMatch(/near Bengaluru, Karnataka/);
-    expect(vv.text).not.toMatch(/probably in|Kaimur/);
-    expect(vv.actions.some((x) => x.type === 'open_url' && x.label.includes('Karnataka'))).toBe(true);
-    expect(answerQuestion('main bangalore mein hoon, paas ka aspatal', { lang: 'hi' }).text).toContain('बेंगलुरु');
-    expect(vv.actions.some((x) => x.type === 'open_maps' && x.query.includes('13.070,77.730'))).toBe(true);
-    const r = answerQuestion('paas ka office', { lang: 'hi', scheme: 'ration', coords: blr });
-    expect(r.text).toContain('बिहार से बाहर');
-    expect(r.text).not.toMatch(/शायद/);
-  });
-  it('every point near a Bihar district HQ is inside the threshold', () => {
-    for (const [la, ln] of Object.values(DISTRICT_HQ)) expect(nearestDistrict(la + 0.3, ln + 0.3).km).toBeLessThan(75);
   });
   it('never says submitted, approved or eligible-for-sure', () => {
     for (const scheme of ['ration', 'vayvandana'] as const) for (const lang of ['hi', 'en'] as const) for (const q of SUGGESTED[scheme][lang]) {
@@ -102,15 +83,5 @@ describe('Saathi answers', () => {
       const q = Array.from({ length: 1 + Math.floor(rnd() * 6) }, () => words[Math.floor(rnd() * words.length)]).join(' ');
       expect(() => answerQuestion(q, { lang: rnd() > 0.5 ? 'hi' : 'en' })).not.toThrow();
     }
-  });
-});
-
-describe('nearestDistrict', () => {
-  it('picks the district whose HQ is closest', () => {
-    for (const id of ['gaya', 'patna', 'purnia', 'west_champaran']) {
-      const [la, ln] = DISTRICT_HQ[id];
-      expect(nearestDistrict(la, ln).district).toBe(id);
-    }
-    expect(Object.keys(DISTRICT_HQ)).toHaveLength(38);
   });
 });

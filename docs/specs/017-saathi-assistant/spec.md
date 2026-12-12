@@ -1,6 +1,6 @@
 # Spec 017: Saathi, the question-answering mascot
 
-Status: done (2026-12-12). Real mic, phone location prompt and Maps on Android are manual checks. The ration-card chat only collects and guides; Saathi answers questions.
+Status: done (2026-12-12). Real mic is a manual check. Location (GPS, Maps) was removed on 2026-12-12. The ration-card chat only collects and guides; Saathi answers questions.
 
 ## Knowledge
 - AC-1 Every Saathi answer is built from templates plus KB facts. Each fact has status, sourceId and lastVerified; unverified facts show "Needs official confirmation". No AI-written answers.
@@ -12,9 +12,9 @@ Status: done (2026-12-12). Real mic, phone location prompt and Maps on Android a
 - AC-5 Questions in Hindi, Roman Hinglish, English and Devanagari-written English map to the right topic and scheme. Scheme comes from words ("ayushman", "70 saal", "बुज़ुर्ग"), else the screen; if still unclear Saathi asks which.
 - AC-6 Unknown questions get "I don't know that yet", the relevant helpline and suggested questions.
 
-## Location
-- AC-7 "Near me" questions ask for location (button) or a district. Location is read only after a tap, kept in memory, never stored or sent to our server.
-- AC-8 With location, the nearest district (by district HQ) is named with the right office type; "Open in Maps" and official locators are offered, with a note that Maps receives the location.
+## Near me (no location)
+- AC-7 "Near me" questions get the office type from the KB (block RTPS counter / CSC; empanelled-hospital finder for Ayushman). No location is read.
+- AC-8 If the user names a Bihar district, or the chat already knows it, the answer says "For <district> district".
 
 ## Chat hand-off
 - AC-9 In the ration-card chat, a question is not answered there: one line hands it to Saathi, Saathi opens with the answer, and the chat re-asks its question. Privacy warning, repeat, recall, off-topic/abuse, undo and help stay in the chat.

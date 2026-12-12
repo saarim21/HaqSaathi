@@ -44,7 +44,7 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 - A pixel-art mascot floats on every screen. Tap it and ask by voice or typing, or tap a suggested question.
 - It covers the **ration card** (helpline, who can help fill the form, nearest office, office hours, fees, what to bring, status, what to do if rejected) and **Ayushman Vay Vandana (70+)** (who can get it, benefit, documents, how to enrol, nearest hospital, appointment, status, if the card is not made, helpline 14555).
 - Every answer is a sourced KB fact with a verified / "needs official confirmation" label. Saathi never makes up an answer; unknown questions get "I don't know yet" and the helpline.
-- **Near me:** tap "Use my location" (or say your district). The nearest district is worked out on your phone from district HQ coordinates, and Saathi offers "Open in Maps" searches and the official locator. Your location is never saved or sent to our server; opening Maps sends the search to Google.
+- **Near me:** "Which office is near me?" gets the office type (block RTPS counter or CSC; the official hospital finder for Ayushman), and names your district if you say it or the chat already knows it. No location is read.
 - Its mood shows what it's doing: idle, listening, thinking, speaking, confused, happy. Animation turns off with "reduce motion".
 
 ### Built for real speech, off-script

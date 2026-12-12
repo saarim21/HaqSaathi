@@ -2,10 +2,8 @@
 import { createSession, normaliseText, type Language, type SessionState } from '../engine';
 import { sideAnswer } from '../engine/templates';
 import { DISTRICT_PHRASES } from '../engine/lexicon';
-import { DISTRICTS, districtById, factById, documentById, sourceById, type VerificationStatus } from '../kb';
+import { districtById, factById, documentById, sourceById, type VerificationStatus } from '../kb';
 import { FAQ, faqFor } from '../kb/faq';
-import { DISTRICT_HQ } from '../kb/bihar/district-hq';
-import { INDIA_CITIES } from '../kb/india-cities';
 
 import { detectIntent, detectScheme, RATION_ONLY, type Intent, type Scheme } from './intents';
 export { detectIntent, detectScheme, type Intent, type Scheme } from './intents';
@@ -16,44 +14,8 @@ export function districtInText(text: string): string | null {
   return DISTRICT_PHRASES.find(([p]) => has(norm, p))?.[1] ?? null;
 }
 
-/** Nearest district HQ by great-circle distance. Only used on-device; Saathi always says "probably". */
-export function nearestDistrict(lat: number, lng: number): { district: string; km: number } {
-  const R = 6371, rad = (d: number) => (d * Math.PI) / 180;
-  let best = { district: DISTRICTS[0].id, km: Infinity };
-  for (const [id, [la, ln]] of Object.entries(DISTRICT_HQ)) {
-    const a = Math.sin(rad(la - lat) / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(la)) * Math.sin(rad(ln - lng) / 2) ** 2;
-    const km = 2 * R * Math.asin(Math.sqrt(a));
-    if (km < best.km) best = { district: id, km };
-  }
-  return best;
-}
-
-/** Every point in Bihar is well within this distance of some district HQ. */
-export const OUTSIDE_BIHAR_KM = 75;
-
-const haversine = (lat: number, lng: number, la: number, ln: number) => {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const a = Math.sin(rad(la - lat) / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(la)) * Math.sin(rad(ln - lng) / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(a));
-};
-type City = (typeof INDIA_CITIES)[number];
-/** Nearest known Indian city (for national schemes outside Bihar). On-device only. */
-export function nearestCity(lat: number, lng: number): { city: City; km: number } {
-  let best = { city: INDIA_CITIES[0], km: Infinity };
-  for (const c of INDIA_CITIES) { const km = haversine(lat, lng, c[5], c[6]); if (km < best.km) best = { city: c, km }; }
-  return best;
-}
-export function cityInText(text: string): City | null {
-  const norm = normaliseText(text);
-  return INDIA_CITIES.find((c) => [c[1], c[2], ...(c[7] ?? [])].some((p) => has(norm, normaliseText(p)))) ?? null;
-}
-/** Close enough to call it "near <city>"; beyond this Saathi says "closest city I know". */
-const NEAR_CITY_KM = 60;
-
 export type AnswerFact = { id: string; status: VerificationStatus; sourceTitle?: string; sourceUrl?: string };
 export type AssistantAction =
-  | { type: 'use_location' }
-  | { type: 'open_maps'; query: string; label: string }
   | { type: 'open_url'; url: string; label: string }
   | { type: 'pick_scheme'; scheme: Scheme; label: string };
 export type Answer = { intent: Intent | null; scheme: Scheme | null; text: string; facts: AnswerFact[]; actions: AssistantAction[]; known: boolean };
@@ -63,8 +25,6 @@ export type AskContext = {
   scheme?: Scheme;
   /** District known from the ration chat. */
   district?: string | null;
-  /** On-device location, if the user tapped "Use my location". Never stored. */
-  coords?: { lat: number; lng: number } | null;
   session?: SessionState;
 };
 
@@ -73,39 +33,19 @@ const T = {
     whichScheme: 'यह सवाल राशन कार्ड के बारे में है या आयुष्मान वय वंदना (70+) के बारे में?',
     ration: 'राशन कार्ड', vv: 'आयुष्मान वय वंदना',
     unknown: 'माफ़ कीजिए, इसका जवाब मुझे अभी नहीं पता। नीचे दिए सवालों में से चुनें, या हेल्पलाइन पर पूछें।',
-    askLocation: 'आपके पास कौन सी जगह है, यह बताने के लिए "मेरी जगह इस्तेमाल करें" दबाएँ, या अपने ज़िले का नाम बोलें।',
-    probably: (d: string, km: number) => `आप शायद ${d} ज़िले में हैं (ज़िला मुख्यालय से लगभग ${Math.round(km)} किमी)।`,
     inDistrict: (d: string) => `${d} ज़िले के लिए:`,
-    outsideRation: 'आपकी जगह बिहार से बाहर लग रही है। राशन कार्ड बिहार के जिस ज़िले में आप रहते हैं, वहीं बनेगा; उस ज़िले का नाम बोलें तो मैं वहाँ का ऑफ़िस बताऊँगा।',
-    nearCity: (c: string, s: string, km: number) => `आप ${c} (${s}) के पास हैं, लगभग ${Math.round(km)} किमी।`,
-    closestCity: (c: string, s: string, km: number) => `मेरी सूची में आपके सबसे पास का शहर ${c} (${s}) है, लगभग ${Math.round(km)} किमी दूर।`,
-    inCity: (c: string, s: string) => `${c} (${s}) के लिए:`,
-    carry: (x: string) => `साथ ले जाएँ: ${x}`,
-    vvAnywhere: 'आयुष्मान वय वंदना पूरे देश की योजना है, इसलिए आप यहीं के सूचीबद्ध अस्पताल या CSC में जा सकते हैं।',
-    finder: (s: string) => `सूचीबद्ध अस्पताल खोजें (राज्य: ${s})`,
-    mapsHint: 'पता देखने के लिए मैप खोलें; पता हमेशा वहीं पक्का करें।',
     bring: (list: string) => `ज़रूरी दस्तावेज़: ${list}।`,
     noVvFact: 'इसकी आधिकारिक जानकारी हमें नहीं मिली।',
-    maps: (what: string) => `मैप में "${what}" खोजें`, official: 'आधिकारिक साइट खोलें', hospitals: 'सूचीबद्ध अस्पताल खोजें',
+    official: 'आधिकारिक साइट खोलें', hospitals: 'सूचीबद्ध अस्पताल खोजें',
   },
   en: {
     whichScheme: 'Is this about the ration card or Ayushman Vay Vandana (70+)?',
     ration: 'Ration card', vv: 'Ayushman Vay Vandana',
     unknown: "Sorry, I don't know that yet. Pick one of the questions below, or ask the helpline.",
-    askLocation: 'Tap "Use my location" so I can tell you which office is near you, or say your district.',
-    probably: (d: string, km: number) => `You are probably in ${d} district (about ${Math.round(km)} km from the district HQ).`,
     inDistrict: (d: string) => `For ${d} district:`,
-    outsideRation: 'Your location seems to be outside Bihar. A Bihar ration card is made in the Bihar district where you live; say that district and I will tell you the office there.',
-    nearCity: (c: string, s: string, km: number) => `You are near ${c}, ${s} (about ${Math.round(km)} km).`,
-    closestCity: (c: string, s: string, km: number) => `The closest city I know is ${c}, ${s}, about ${Math.round(km)} km away.`,
-    inCity: (c: string, s: string) => `For ${c}, ${s}:`,
-    carry: (x: string) => `Carry: ${x}`,
-    vvAnywhere: 'Ayushman Vay Vandana is a national scheme, so you can go to an empanelled hospital or CSC right where you are.',
-    finder: (s: string) => `Find empanelled hospitals (choose ${s})`,
-    mapsHint: 'Open Maps to see addresses; always confirm the address there.',
     bring: (list: string) => `Documents needed: ${list}.`,
     noVvFact: 'We did not find official information on this.',
-    maps: (what: string) => `Search "${what}" in Maps`, official: 'Open official site', hospitals: 'Find empanelled hospitals',
+    official: 'Open official site', hospitals: 'Find empanelled hospitals',
   },
 };
 
@@ -157,47 +97,11 @@ export function answerQuestion(text: string, ctx: AskContext): Answer {
   const addFaq = (topic: string) => faqFor(scheme, topic).forEach((f) => { parts.push(f.text[lang]); facts.push(faqFact(f)); if (f.url) actions.push({ type: 'open_url', url: f.url, label: L.official }); });
 
   if (intent === 'nearest') {
-    const nearest = ctx.coords ? nearestDistrict(ctx.coords.lat, ctx.coords.lng) : null;
-    // Further than this from every district HQ means the user is not in Bihar: never guess a district then.
-    const outside = !!nearest && nearest.km > OUTSIDE_BIHAR_KM;
-    const near = outside ? null : nearest;
-    // Ayushman Vay Vandana is national: outside Bihar (by location or a named city), answer for that place.
-    const namedCity = !ctx.coords ? cityInText(text) : null;
-    if (scheme === 'vayvandana' && ((outside && ctx.coords) || namedCity)) {
-      const nc = ctx.coords ? nearestCity(ctx.coords.lat, ctx.coords.lng) : { city: namedCity!, km: 0 };
-      const [, en, hi, sEn, sHi] = nc.city;
-      const city = lang === 'hi' ? hi : en, st = lang === 'hi' ? sHi : sEn;
-      parts.push(ctx.coords ? (nc.km <= NEAR_CITY_KM ? L.nearCity(city, st, nc.km) : L.closestCity(city, st, nc.km)) : L.inCity(city, st));
-      parts.push(L.vvAnywhere);
-      addFaq('vv_where');
-      faqFor('vayvandana', 'vv_documents').forEach((f) => { parts.push(L.carry(f.text[lang])); facts.push(faqFact(f)); });
-      actions.length = 0; // the state-specific finder below replaces the generic link
-      const at = ctx.coords && nc.km > NEAR_CITY_KM ? `near ${ctx.coords.lat.toFixed(3)},${ctx.coords.lng.toFixed(3)}` : ctx.coords ? `near ${ctx.coords.lat.toFixed(3)},${ctx.coords.lng.toFixed(3)} ${en}` : `${en} ${sEn}`;
-      ['Ayushman hospital', 'CSC'].forEach((w) => actions.push({ type: 'open_maps', query: `${w} ${at}`, label: L.maps(w) }));
-      actions.push({ type: 'open_url', url: 'https://hospitals.pmjay.gov.in/Search/', label: L.finder(st) });
-      parts.push(L.mapsHint);
-      return { intent, scheme, text: parts.join(' '), facts, actions: dedupe(actions), known: true };
-    }
-    if (outside && ctx.coords) {
-      parts.push(L.outsideRation);
-      actions.push({ type: 'open_maps', query: `CSC near ${ctx.coords.lat.toFixed(3)},${ctx.coords.lng.toFixed(3)}`, label: L.maps('CSC') });
-      parts.push(L.mapsHint);
-      return { intent, scheme, text: parts.join(' '), facts, actions: dedupe(actions), known: true };
-    }
-    const did = near?.district ?? districtInText(text) ?? ctx.district ?? null;
-    const d = did ? districtById(did) : undefined;
-    if (near && d) parts.push(L.probably(lang === 'hi' ? d.hi : d.en, near.km));
-    else if (d) parts.push(L.inDistrict(lang === 'hi' ? d.hi : d.en));
-    if (scheme === 'ration') addFaq('nearest_office'); else addFaq('vv_where');
-    if (d) {
-      const what = scheme === 'ration' ? ['RTPS counter', 'CSC'] : ['Ayushman hospital', 'CSC'];
-      const where = ctx.coords ? `near ${ctx.coords.lat.toFixed(3)},${ctx.coords.lng.toFixed(3)}` : `${d.en} Bihar`;
-      what.forEach((w) => actions.push({ type: 'open_maps', query: `${w} ${where}`, label: L.maps(w) }));
-      parts.push(L.mapsHint);
-    } else {
-      parts.push(L.askLocation);
-      actions.unshift({ type: 'use_location' });
-    }
+    // No location is used (spec 017): name the district only if the user said it or the chat knows it.
+    const did = districtInText(text) ?? ctx.district ?? null;
+    const d = scheme === 'ration' && did ? districtById(did) : undefined;
+    if (d) parts.push(L.inDistrict(lang === 'hi' ? d.hi : d.en));
+    addFaq(scheme === 'ration' ? 'nearest_office' : 'vv_where');
     return { intent, scheme, text: parts.join(' '), facts, actions: dedupe(actions), known: true };
   }
 
@@ -220,5 +124,3 @@ export function answerQuestion(text: string, ctx: AskContext): Answer {
 
 const dedupe = (a: AssistantAction[]) => a.filter((x, i) => a.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
 
-/** Google Maps search URL; opening it shares the query (and coordinates, if any) with Google. */
-export const mapsUrl = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;

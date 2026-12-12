@@ -20,8 +20,6 @@ export const UI = {
     saathi: {
       open: 'साथी से पूछें', title: 'साथी', bubble: 'मैं साथी हूँ, कुछ भी पूछिए!', hint: 'राशन कार्ड या आयुष्मान वय वंदना (70+) के बारे में कोई भी सवाल।',
       ration: 'राशन कार्ड', vv: 'आयुष्मान वय वंदना (70+)', placeholder: 'अपना सवाल लिखें…', ask: 'पूछें', speak: 'बोलकर पूछें',
-      useLocation: 'मेरी जगह इस्तेमाल करें', locating: 'जगह देख रहे हैं…', locDenied: 'जगह नहीं मिली। अपने ज़िले का नाम बोलें या लिखें।',
-      mapsNote: 'मैप खोलने पर आपकी खोज (और जगह) Google Maps को जाती है। हम आपकी जगह सेव नहीं करते।',
       footer: 'जवाब सिर्फ़ आधिकारिक स्रोतों से हैं; "पुष्टि ज़रूरी" वाले जवाब पहले पक्का करें। आपकी जगह न सेव होती है, न हमारे सर्वर पर जाती है।',
     },
     whatNext: 'आगे क्या करें',
@@ -84,9 +82,7 @@ export const UI = {
     saathi: {
       open: 'Ask Saathi', title: 'Saathi', bubble: "I'm Saathi. Ask me anything!", hint: 'Any question about the ration card or Ayushman Vay Vandana (70+).',
       ration: 'Ration card', vv: 'Ayushman Vay Vandana (70+)', placeholder: 'Type your question…', ask: 'Ask', speak: 'Ask by voice',
-      useLocation: 'Use my location', locating: 'Finding your location…', locDenied: 'Could not get your location. Say or type your district.',
-      mapsNote: 'Opening Maps sends your search (and location) to Google Maps. We do not save your location.',
-      footer: 'Answers come only from official sources; confirm answers marked "needs confirmation". Your location is never saved or sent to our server.',
+      footer: 'Answers come only from official sources; confirm answers marked "needs confirmation".',
     },
     whatNext: 'What to do next',
     easyMode: 'Easy mode', easyHint: 'Slower voice, more time to answer, bigger buttons',
