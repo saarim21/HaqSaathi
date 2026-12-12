@@ -39,5 +39,5 @@ export function FactChips({ ids, lang }: { ids: string[]; lang: Language }) {
 }
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-sand-400 bg-paper p-4 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-sand-400 bg-paper/70 p-4 backdrop-blur-xl ${className}`}>{children}</div>;
 }

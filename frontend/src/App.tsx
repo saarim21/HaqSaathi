@@ -168,7 +168,7 @@ export default function App() {
 
   if (screen === 'schemes') {
     return (
-      <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
+      <div className="h-app mx-auto flex max-w-md flex-col">
         <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5">
           <div className="flex items-center gap-2">
             {homeButton}
@@ -190,7 +190,7 @@ export default function App() {
 
   if (!state || screen === 'home') {
     return (
-      <div className="mx-auto min-h-full max-w-6xl bg-cream">
+      <div className="mx-auto min-h-full max-w-6xl">
         <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
@@ -202,7 +202,7 @@ export default function App() {
   const lastBot = [...messages].reverse().find((m) => m.role === 'bot');
 
   return (
-    <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
+    <div className="h-app mx-auto flex max-w-md flex-col">
       <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 print:hidden">
         <div className="flex items-center gap-2">
         {homeButton}
