@@ -1,6 +1,6 @@
 # Spec 017: Saathi, the question-answering mascot
 
-Status: in progress. The ration-card chat only collects and guides; Saathi answers questions.
+Status: done (2026-12-12). Real mic, phone location prompt and Maps on Android are manual checks. The ration-card chat only collects and guides; Saathi answers questions.
 
 ## Knowledge
 - AC-1 Every Saathi answer is built from templates plus KB facts. Each fact has status, sourceId and lastVerified; unverified facts show "Needs official confirmation". No AI-written answers.

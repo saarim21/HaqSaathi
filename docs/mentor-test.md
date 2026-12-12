@@ -48,6 +48,17 @@ Things to try off-script, and what HaqSaathi should do. Everything here works wi
 | Finish a journey | End screen shows and reads "आगे क्या करें" | `next-steps.test.ts` |
 | Tap **Hear summary** on the end screen | Short summary read aloud, no Aadhaar/OTP | `share.test.ts` |
 
+## Saathi (spec 017)
+
+| Try | Expected | Proof |
+|---|---|---|
+| Tap the mascot, then "स्टेटस कैसे देखूँ?" | RTPS-number steps with "needs confirmation" label and the RCMS link | `assistant.test.ts` |
+| Type "mere paas ka office", then tap **Use my location** (or "main Gaya mein hoon") | "You are probably in X district", RTPS counter / CSC, Maps buttons | `assistant.test.ts` |
+| Switch to **Ayushman Vay Vandana (70+)**, ask "kaise banega" / "appointment chahiye?" | App / portal / CSC route (verified); "no appointment system found" (needs confirmation) | eval Saathi Q9–Q14 |
+| In the ration chat, say "helpline kya hai" | Chat says it passed the question to Saathi; Saathi opens with 1800-3456-194; chat asks its question again | S18, S19, S69 |
+| "mere paas photo hai" at the documents step | Recorded as a document, not sent to Saathi | S71 |
+| "tell me a joke" to Saathi | "I don't know that yet" + helpline, confused face | eval Saathi Q16 |
+
 ## Voice and network
 
 | Try | Expected |

@@ -36,9 +36,16 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
   - a document checklist
 - Then it shows a review and an **unofficial preparation draft**.
 - It detects "add a name to an existing card" and points to the official route.
-- It answers side questions from sourced facts only: how long it takes, where to apply, how much ration you'll get, the helpline.
+- The chat only collects and guides. If you ask a question in it ("helpline kya hai", "status kaise dekhe"), it hands the question to **Saathi** and then asks its own question again.
 - **"What happens next":** say "aage kya karna hai" at any time, or look at the end screen. It reads out the portal and RTPS route, the documents you still lack, the expected time and the helpline. Each item shows whether it is verified.
 - **Hear summary:** a 10-line summary of the draft, read aloud. It contains no Aadhaar number or OTP.
+
+### 3. Saathi, the question-answering mascot
+- A pixel-art mascot floats on every screen. Tap it and ask by voice or typing, or tap a suggested question.
+- It covers the **ration card** (helpline, who can help fill the form, nearest office, office hours, fees, what to bring, status, what to do if rejected) and **Ayushman Vay Vandana (70+)** (who can get it, benefit, documents, how to enrol, nearest hospital, appointment, status, if the card is not made, helpline 14555).
+- Every answer is a sourced KB fact with a verified / "needs official confirmation" label. Saathi never makes up an answer; unknown questions get "I don't know yet" and the helpline.
+- **Near me:** tap "Use my location" (or say your district). The nearest district is worked out on your phone from district HQ coordinates, and Saathi offers "Open in Maps" searches and the official locator. Your location is never saved or sent to our server; opening Maps sends the search to Google.
+- Its mood shows what it's doing: idle, listening, thinking, speaking, confused, happy. Animation turns off with "reduce motion".
 
 ### Built for real speech, off-script
 - **Hinglish in either script:** it understands Devanagari or Roman Hinglish, mixed with English in one sentence. That includes English words that Chrome writes in Devanagari ("डिस्ट्रिक्ट", "वाइफ").

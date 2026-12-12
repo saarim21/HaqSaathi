@@ -2,6 +2,8 @@
 
 **Status:** in progress · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
 
+> Note (spec 017): factual side questions (time, where, entitlement, documents, helpline, PHH, annexure, Antyodaya, head) are now handed to Saathi instead of answered in the chat. Off-topic, abuse, privacy, recall, repeat, help and undo stay in the chat.
+
 ## Goal
 Mentors will use the app themselves, off-script, with real speech. Every messy-speech case below has a deterministic rule, a test or eval scenario that proves it, and a visible fallback. The LLM stays optional and only proposes.
 

@@ -15,6 +15,7 @@ import { Documents } from '@frontend/features/documents/Documents';
 import { Review } from '@frontend/features/review/Review';
 import { Complete } from '@frontend/features/complete/Complete';
 import { SchemeCheck } from '@frontend/features/eligibility/SchemeCheck';
+import { Saathi } from '@frontend/features/saathi/Saathi';
 
 type Screen = 'home' | 'chat' | 'family' | 'docs' | 'review' | 'draft' | 'schemes';
 
@@ -38,6 +39,7 @@ export default function App() {
   const [demoStep, setDemoStep] = useState(0);
   const [demoAuto, setDemoAuto] = useState(false);
   const listenRef = useRef<{ stop: () => void } | null>(null);
+  const [saathiAsk, setSaathiAsk] = useState<{ text: string; n: number } | null>(null);
   const schemeVoiceRef = useRef<((text: string | string[]) => void) | null>(null);
   const noSpeechPrompted = useRef(false);
   const voiceSupported = webSpeechSTT.supported();
@@ -98,6 +100,8 @@ export default function App() {
     stopSpeaking();
     const r = await send(text, source, { label, display });
     if (!r) { micDispatch({ type: 'PROCESSED', willSpeak: false }); return; } // never leave the mic stuck in "processing"
+    // Spec 017: a factual question goes to Saathi, which speaks its own answer; the chat stays quiet.
+    if (r.askSaathi) { micDispatch({ type: 'PROCESSED', willSpeak: false }); setSaathiAsk((p) => ({ text: r.askSaathi!, n: (p?.n ?? 0) + 1 })); return; }
     {
       // Language may have just changed; speak in the response's language.
       const nextLang: Language = /[ऀ-ॿ]/.test(r.text) ? 'hi' : 'en';
@@ -203,6 +207,13 @@ export default function App() {
     setScreen('schemes');
   };
 
+  // Saathi floats on every screen (spec 017 AC-10); placed above the input row so it never covers the main mic.
+  const saathi = (
+    <Saathi lang={lang} scheme="ration" session={state} muted={muted} easy={easy} voiceSupported={voiceSupported} ask={saathiAsk}
+      position={screen === 'home' || !state ? 'bottom-5 right-5' : 'bottom-[8.5rem] right-3 md:bottom-8 md:right-8'}
+      onActivate={() => { tapRef.current += 1; listenRef.current?.stop(); stopSpeaking(); setSpeaking(false); setDemoAuto(false); micDispatch({ type: 'RESET' }); }} />
+  );
+
   if (screen === 'schemes') {
     return (
       // Phone: full-height column. Desktop: one landscape glass panel centred on the page instead of a narrow strip.
@@ -225,6 +236,7 @@ export default function App() {
             onPrepareCard={() => { stopSpeaking(); confirmNew(liveAvailable ? 'live' : 'nokey'); }} />
         </main>
       </div>
+      {saathi}
       </div>
     );
   }
@@ -235,6 +247,7 @@ export default function App() {
         <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
+        {saathi}
       </div>
     );
   }
@@ -287,6 +300,7 @@ export default function App() {
         </nav>
       )}
     </div>
+    {saathi}
     </div>
   );
 }

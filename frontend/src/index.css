@@ -116,3 +116,28 @@ html[data-easy="1"] { font-size: 115%; }
   button[class] { transition: none; }
   button[class]:hover, button[class]:active { transform: none; }
 }
+
+/* Saathi mascot (spec 017 AC-10): stepped keyframes for a pixel feel; off for reduced motion. */
+.saathi { overflow: visible; image-rendering: pixelated; }
+.saathi g { transform-box: fill-box; }
+.saathi-arm-r { transform-origin: 0% 100%; }
+.saathi-idle .saathi-all { animation: saathi-bob 1.6s steps(2) infinite; }
+.saathi-idle .saathi-arm-r { animation: saathi-wave 0.5s steps(2) 3; }
+.saathi-happy .saathi-arm-r { animation: saathi-wave 0.45s steps(2) infinite; }
+.saathi-happy .saathi-all { animation: saathi-bob 0.8s steps(2) infinite; }
+.saathi-listening .saathi-all { transform: rotate(3deg); transform-origin: 50% 100%; }
+.saathi-listening .saathi-badge { animation: saathi-pulse 0.8s steps(2) infinite; transform-origin: 50% 50%; }
+.saathi-listening .saathi-eyes-open { animation: saathi-blink 3s steps(1) infinite; transform-origin: 50% 50%; }
+.saathi-thinking .saathi-dots rect { animation: saathi-dot 0.9s steps(1) infinite; }
+.saathi-thinking .saathi-dots rect:nth-child(2) { animation-delay: 0.3s; }
+.saathi-thinking .saathi-dots rect:nth-child(3) { animation-delay: 0.6s; }
+.saathi-speaking .saathi-mouth-open { animation: saathi-talk 0.32s steps(1) infinite; }
+.saathi-speaking .saathi-all { animation: saathi-bob 0.64s steps(2) infinite; }
+.saathi-confused .saathi-head { transform: rotate(-8deg); transform-origin: 50% 100%; }
+@keyframes saathi-bob { 0% { transform: translateY(0); } 100% { transform: translateY(-1px); } }
+@keyframes saathi-wave { 0% { transform: rotate(-18deg); } 100% { transform: rotate(12deg); } }
+@keyframes saathi-pulse { 0% { transform: scale(1); } 100% { transform: scale(1.18); } }
+@keyframes saathi-blink { 0%, 92% { transform: scaleY(1); } 94% { transform: scaleY(0.2); } }
+@keyframes saathi-dot { 0% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes saathi-talk { 0% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .saathi *, .saathi { animation: none !important; } }
