@@ -178,3 +178,34 @@ describe('spec 014 AC-6/AC-13/AC-14: voice answers', () => {
     expect(matchAnswer('rationCard', 'haan')).toBeUndefined();
   });
 });
+
+describe('spec 014 v2: real schemes', () => {
+  const out = (a: Answers, id: string) => evaluateAll(a).find((r) => r.scheme.id === id)?.outcome;
+  it('age 72 → Vay Vandana likely', () => expect(out({ age: 72 }, 'vayvandana')).toBe('likely'));
+  it('BPL widow aged 45 → widow pension likely', () => {
+    expect(out({ gender: 'female', maritalStatus: 'widowed', age: 45, bpl: 'yes' }, 'ignwps')).toBe('likely');
+  });
+  it('skipped BPL → old-age pension possibly, never unlikely', () => expect(out({ age: 65, bpl: null }, 'ignoaps')).toBe('possibly'));
+  it('PM-JAY is list-based: BPL alone is possibly', () => expect(out({ bpl: 'yes' }, 'pmjay')).toBe('possibly'));
+  it('a man is not asked about LPG and Ujjwala says who may apply', () => {
+    const r = evaluateAll({ gender: 'male', age: 30 }).find((x) => x.scheme.id === 'pmuy')!;
+    expect(r.outcome).toBe('unlikely');
+    expect(r.scheme.note?.en).toMatch(/adult woman in your household/);
+  });
+  it('Bihar gets its own ration card entry, not the generic one', () => {
+    expect(out({ state: 'BR', rationCard: 'none' }, 'nfsa')).toBe('unlikely');
+    expect(out({ state: 'KL', rationCard: 'none' }, 'nfsa')).toBe('possibly');
+  });
+  it('Karnataka schemes hidden for Bihar; all five covered states have schemes', () => {
+    expect(evaluateAll({ state: 'BR' }).some((r) => r.scheme.state === 'KA')).toBe(false);
+    for (const s of ['BR', 'KA', 'TN', 'DL', 'MH']) expect(stateCovered({ state: s })).toBe(true);
+  });
+  it('Ladki Bahin: woman 30 in Maharashtra, BPL, income 1.2 lakh → likely', () => {
+    expect(out({ state: 'MH', gender: 'female', age: 30, bpl: 'yes', income: 120000 }, 'mh_ladki_bahin')).toBe('likely');
+  });
+  it('student 19, SC, income unknown → scholarship possibly, depends on income', () => {
+    const r = evaluateAll({ student: 'yes', category: 'sc', age: 19 }).find((x) => x.scheme.id === 'pms_sc')!;
+    expect(r.outcome).toBe('possibly');
+    expect(r.fields).toContain('income');
+  });
+});

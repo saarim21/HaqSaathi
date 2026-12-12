@@ -1,6 +1,6 @@
 // Central schemes (spec 014). Researched 2026-12-12 by web search; each cites the official source it came from.
 // A criterion not confirmed in an official source is never a rule: it becomes extraNeed/note, or the scheme is unverified.
-import { NOT_GOVT, NOT_TAXPAYER, r, t, unverified, verified } from './helpers';
+import { NOT_GOVT, r, t, unverified, verified } from './helpers';
 
 const BPL = r('bpl', 'eq', 'yes');
 const WORKING = r('employment', 'in', ['employed', 'self_employed']);
@@ -69,8 +69,9 @@ export const CENTRAL = [
     applyUrl: 'https://pmkisan.gov.in/',
     requires: [r('occupation', 'eq', 'farmer_own_land')],
     anyOf: [],
-    excludes: [NOT_GOVT],
-    note: t('Not for income-tax payers, government employees, pensioners above the set limit, constitutional post holders or registered professionals (doctors, lawyers…). The land must be in your name.', 'आयकर देने वाले, सरकारी कर्मचारी, तय सीमा से ऊपर के पेंशनभोगी, संवैधानिक पदधारी या पंजीकृत पेशेवर (डॉक्टर, वकील…) पात्र नहीं। ज़मीन आपके नाम पर होनी चाहिए।'),
+    // Govt-employee exclusion has exceptions (e.g. Group D), so it is a note, not a rule.
+    excludes: [],
+    note: t('Not for families where someone paid income tax last year, holds a constitutional post or is a registered professional (doctor, lawyer…); most government employees are excluded too. The land must be in your name.', 'जिस परिवार में किसी ने पिछले साल आयकर दिया हो, संवैधानिक पद पर हो या पंजीकृत पेशेवर (डॉक्टर, वकील…) हो, वह पात्र नहीं; ज़्यादातर सरकारी कर्मचारी भी नहीं। ज़मीन आपके नाम पर होनी चाहिए।'),
     verification: verified('pmkisan_guidelines'),
   },
   {

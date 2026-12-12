@@ -8,5 +8,4 @@ export const verified = (sourceId: string) => ({ status: 'verified' as const, so
 /** Official page named, but criteria not confirmed there: shows "Needs official confirmation", capped at "possibly". */
 export const unverified = (sourceId: string, note: string) => ({ status: 'unverified' as const, sourceId, lastVerified: '2026-12-12', note });
 
-export const NOT_TAXPAYER = t('Not for income-tax payers.', 'आयकर देने वालों के लिए नहीं।');
 export const NOT_GOVT = r('govtEmployee', 'eq', 'yes');
