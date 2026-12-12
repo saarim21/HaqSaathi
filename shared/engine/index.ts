@@ -7,7 +7,7 @@ import { extractRules, type Extraction } from './extract';
 import { cleanUtterance } from './utterance';
 import { normaliseText } from './normalise';
 import { nextQuestion, stageFor } from './planner';
-import { ackText, questionText, sideAnswer, strings, type Option } from './templates';
+import { ackText, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
 export { buildDraft, draftToText, type Draft } from './draft';
@@ -114,7 +114,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   if (ex.notes.includes('add_member_declined')) parts.push(S.addMemberDeclined);
 
   const ack = ackText(applied.filter((a) => a.type !== 'change_language' && !(sameName && a.type === 'reopen_question')), s, prevQ, ex.notes.includes('self_corrected'));
-  if (sameName) parts.push(S.sameName(sameName));
+  if (same && sameName) parts.push(S.sameName(sameName, relationLabel(same.relation, s.language)));
   if (ack) parts.push(ack);
 
   if (side && side !== 'repeat') {
@@ -143,7 +143,8 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   let options: Option[] = [];
   if (q) {
     const qt = questionText(q, s);
-    if (!reviewDenied && !ex.notes.includes('add_member_declined')) parts.push(qt.text);
+    // After a misheard name the message already says what to do; repeating the question reads like a new one.
+    if (!reviewDenied && !ex.notes.includes('add_member_declined') && !sameName) parts.push(qt.text);
     options = qt.options;
     qt.facts.forEach((f) => facts.add(f));
   } else {
