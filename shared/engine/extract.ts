@@ -3,6 +3,7 @@ import { findNumbers, lex, normaliseText, titleCase, tokenize } from './normalis
 import * as L from './lexicon';
 import { AGE_UNKNOWN, type Action, type Member, type Relation, type SessionState, type SideTopic } from './state';
 import { requiredDocIds } from './rules';
+import { cleanUtterance } from './utterance';
 
 export type Extraction = {
   actions: Action[];
@@ -54,7 +55,8 @@ const ADDITIVE = ['ek aur', 'aur ek', 'bhi', 'another', 'one more', 'also', 'ए
 const IN_PROGRESS =['ban raha', 'ban rahi', 'apply kiya', 'apply kar diya', 'बन रहा', 'बन रही', 'aavedan kiya', 'in process'].map(normaliseText);
 
 export function extractRules(text: string, state: SessionState): Extraction {
-  const toks = tokenize(text);
+  // Fillers out, self-corrections applied, length capped (spec 015 AC-1/2/4).
+  const toks = tokenize(cleanUtterance(text).text);
   const norm = toks.join(' ');
   const out: Extraction = { actions: [], side: null, affirm: false, deny: false, unsure: false, notes: [], greeting: false, otherService: false };
   if (!toks.length) return out;

@@ -13,6 +13,7 @@ export { calcEntitlement } from './entitlement';
 export { requiredDocIds, headOfHousehold, documentSummary, missingMemberFields } from './rules';
 export { memberLabel, relationLabel, districtName, strings, type Option } from './templates';
 export { normaliseText } from './normalise';
+export { cleanUtterance, MAX_UTTERANCE, type Cleaned } from './utterance';
 export { llmRequest, needsLlm, LLM_ACTION_TYPES, type LlmRequest } from './llm';
 
 export type InputSource = 'voice' | 'typed' | 'button' | 'demo';
