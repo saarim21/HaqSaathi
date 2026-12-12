@@ -6,7 +6,7 @@ import { UI } from '@frontend/features/i18n/ui';
 const pmuy = SCHEMES.find((s) => s.id === 'pmuy')!;
 const nfsa = SCHEMES.find((s) => s.id === 'nfsa_bihar')!;
 const v = { status: 'verified' as const, sourceId: 'pmuy_about', lastVerified: '2026-12-12' };
-const base = { name: { en: 'X', hi: 'X' }, benefit: { en: 'X', hi: 'X' }, applyUrl: 'https://example.gov.in/', anyOf: [], excludes: [], verification: v };
+const base = { name: { en: 'X', hi: 'X' }, benefit: { en: 'X', hi: 'X' }, applyUrl: 'https://example.gov.in/', anyOf: [], excludes: [], verification: v, documents: [{ en: 'X', hi: 'X' }], howToApply: { en: 'X', hi: 'X' }, docsVerification: v };
 const scheme = (x: Partial<SchemeDef> & { id: string }) => SchemeDef.parse({ ...base, requires: [], ...x });
 
 /** Answers everything core so only follow-ups and conditions are left to test. */
@@ -17,6 +17,12 @@ describe('spec 014 AC-1/AC-2: structured, closed-field rules', () => {
     for (const s of SCHEMES) {
       expect(sourceById(s.verification.sourceId)?.url, s.id).toMatch(/^https:\/\//);
       expect(s.verification.lastVerified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+  it('AC-21: every scheme lists documents and how to apply, with a resolvable source', () => {
+    for (const s of SCHEMES) {
+      expect(s.documents.length, s.id).toBeGreaterThan(0);
+      expect(sourceById(s.docsVerification.sourceId)?.url, s.id).toMatch(/^https:\/\//);
     }
   });
   it('scheme ids are unique', () => expect(new Set(SCHEMES.map((s) => s.id)).size).toBe(SCHEMES.length));

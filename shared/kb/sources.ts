@@ -38,6 +38,11 @@ export const SOURCES = Source.array().parse([
   { id: 'dl_oaa', title: 'myScheme (GoI): Delhi Old Age Assistance', url: 'https://myscheme.gov.in/schemes/oaa', kind: 'official', checked: '2026-12-12' },
   { id: 'mh_mmlby', title: 'myScheme (GoI): Mukhyamantri Majhi Ladki Bahin Yojana', url: 'https://myscheme.gov.in/schemes/mmlby', kind: 'official', checked: '2026-12-12' },
   { id: 'mh_sgn', title: 'india.gov.in: Sanjay Gandhi Niradhar Anudan Yojana', url: 'https://www.india.gov.in/information-sanjay-gandhi-niradhar-anudan-yojana', kind: 'official', checked: '2026-12-12' },
+  { id: 'pmsym_enrol', title: 'Ministry of Labour: PM-SYM enrolment process', url: 'https://labour.gov.in/enrolment-process', kind: 'official', checked: '2026-12-12' },
+  { id: 'apy_faq', title: 'PFRDA: Atal Pension Yojana FAQs', url: 'https://pfrda.org.in/web/pfrda/w/faqs/atal-pension-yojana', kind: 'official', checked: '2026-12-12' },
+  { id: 'svanidhi_faq', title: 'MoHUA: PM SVANidhi FAQ', url: 'https://www.mohua.gov.in/static/uploads/2026/01/a3a17370145e0870a79df74bfbab766f.pdf', kind: 'official', checked: '2026-12-12' },
+  { id: 'pmkisan_ekyc', title: 'PM-KISAN: Note on modes of e-KYC', url: 'https://pmkisan.gov.in/Documents/Note-on-Modes-and-processes-of-ekyc-13th-Nov-English.pdf', kind: 'official', checked: '2026-12-12' },
+  { id: 'bscc_process', title: 'Bihar 7 Nishchay: Process flow for Student Credit Card', url: 'https://www.7nishchay-yuvaupmission.bihar.gov.in/resources/Process_Flow_for_BSCC.pdf', kind: 'official', checked: '2026-12-12' },
 ]);
 
 export const sourceById = (id: string) => SOURCES.find((s) => s.id === id);

@@ -112,6 +112,12 @@ export const SchemeDef = z.object({
   listBased: z.literal(true).optional(),
   /** Always shown: conditions the questionnaire deliberately does not ask (e.g. income-tax payers). */
   note: Bilingual.optional(),
+  /** Documents to keep ready (the app never asks for or stores them). */
+  documents: z.array(Bilingual).min(1),
+  /** Where and how to apply, in one or two sentences. */
+  howToApply: Bilingual,
+  /** Source of the documents list and application route (often a different page from the criteria). */
+  docsVerification: Verification.extend({ sourceId: z.string() }),
   verification: Verification.extend({ sourceId: z.string() }),
 }).strict();
 export type SchemeDef = z.infer<typeof SchemeDef>;
