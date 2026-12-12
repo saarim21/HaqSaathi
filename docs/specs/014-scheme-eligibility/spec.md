@@ -38,6 +38,12 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-21 The explanation lists documents to keep ready and how and where to apply, from the KB with a source; unverified items say "Needs official confirmation".
 - AC-22 The explanation is built from KB rules by templates, never by the AI; the forbidden-wording test covers it.
 
+### v4 (voice robustness, see spec 015)
+- AC-23 Corrections and last-said option win ("female… no male" → male); negated options are removed ("not married" → unmarried).
+- AC-24 Two options with no correction ask "Did you mean X or Y?" and record nothing.
+- AC-25 Voice commands back / repeat / skip / start over work in Hindi and English.
+- AC-26 One sentence can fill several questions from strong signals; answers persist across refresh.
+
 ## Schemes
 v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`. As built: 31 schemes, 13 verified (PM Ujjwala, the three NSAP pensions, PM-KISAN, Vay Vandana, PM-SYM, APY, PM Vishwakarma, PM SVANidhi, Stand-Up India, PMAY-U 2.0, Ladki Bahin); the others are unverified.
 
