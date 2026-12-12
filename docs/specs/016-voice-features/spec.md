@@ -1,6 +1,6 @@
 # Spec 016: voice-first features
 
-Status: in progress · Builds on spec 015 (robustness).
+Status: done (2026-12-12). Real-mic and Android share checks are manual. · Builds on spec 015 (robustness).
 
 ## A. Code-switching inside a sentence
 - AC-1 Mixed Hindi/English utterances (Roman Hinglish + English, Devanagari + Roman English words, English + Hindi words) extract the same actions as single-language ones. Proven by `tests/shared/engine/codeswitch.test.ts` and eval scenarios.
