@@ -101,7 +101,7 @@ function Answer({ q, lang, onAnswer, onText }: { q: Question; lang: Language; on
   }
   if (q.kind === 'state') {
     return (
-      <select defaultValue="" onChange={(e) => e.target.value && onAnswer(e.target.value)} aria-label={q.short[lang]} className={`${input} min-h-[48px]`}>
+      <select defaultValue="" onChange={(e) => e.target.value && onAnswer(e.target.value)} aria-label={q.short[lang]} className="min-h-[48px] w-full rounded-xl border border-sand-400 bg-paper px-4 py-3 text-base text-ink outline-none focus:border-ink">
         <option value="" disabled>{t.chooseState}</option>
         {q.options.map((o) => <option key={o.value} value={o.value}>{o.label[lang]}</option>)}
       </select>
