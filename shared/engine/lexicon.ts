@@ -60,6 +60,10 @@ export const FIX_WORDS = lex(['wrong', 'incorrect', 'mistake', 'galat', 'galti',
 export const AFFIRM = lex(['haan', 'han', 'ha', 'haa', 'haanji', 'yes', 'yeah', 'yep', 'y', 'sahi', 'theek', 'thik', 'ok', 'okay', 'bilkul', 'correct', 'right', 'hai', 'hain', 'h', 'हां', 'हाँ', 'हा', 'जी', 'ji', 'सही', 'ठीक', 'बिल्कुल', 'है', 'हैं', 'hmm', 'achha', 'accha', 'अच्छा', 'यस', 'येस', 'ओके', 'राइट', 'करेक्ट']);
 export const NEGATE = lex(['nahi', 'nahin', 'nai', 'nhi', 'na', 'no', 'nope', 'not', 'galat', 'wrong', 'नहीं', 'नही', 'ना', 'गलत', 'mat', 'मत', 'नो', 'नॉट', 'रॉन्ग']);
 export const UNSURE_PHRASES = ['pata nahi', 'pata nahin', 'pta nahi', 'maloom nahi', 'malum nahi', 'nahi pata', 'nahi maloom', 'not sure', 'dont know', 'don t know', 'do not know', 'shayad', 'पता नहीं', 'नहीं पता', 'मालूम नहीं', 'शायद', 'yaad nahi', 'याद नहीं', 'skip', 'chhodo', 'छोड़ो'].map(normaliseText);
+/** "I'd rather not say": a refusal skips the current field, exactly like "pata nahi". Never parsed for data. */
+export const REFUSAL_PHRASES = ['prefer not', 'rather not', 'dont want to', 'don t want to', 'do not want to', 'not telling', 'wont tell', 'won t tell', 'will not tell', 'not comfortable', 'no comment', 'none of your business', 'private hai', 'its private', 'it s private', 'skip this', 'skip it',
+  'nahi batana', 'nahin batana', 'batana nahi', 'batana nahin', 'nahi bataunga', 'nahi bataungi', 'nahi batayenge', 'nahi bataenge', 'nahi bolna', 'nahi kehna', 'nahi kahna', 'mat pucho', 'mat poocho', 'mat puchiye', 'nahi dena', 'nahi batani',
+  'नहीं बताना', 'बताना नहीं', 'नहीं बताऊंगा', 'नहीं बताऊंगी', 'नहीं बताएंगे', 'नहीं बोलना', 'नहीं कहना', 'मत पूछो', 'मत पूछिए', 'नहीं बतानी', 'नहीं देना'].map(normaliseText);
 export const ALL_WORDS = lex(['sab', 'sabhi', 'sare', 'saare', 'all', 'everything', 'सब', 'सभी', 'सारे']);
 
 // ---- add / remove intents for members ----

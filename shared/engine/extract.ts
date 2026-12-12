@@ -54,13 +54,19 @@ const SECOND = lex(['dusra', 'dusri', 'doosra', 'doosri', 'second', 'chhota', 'c
 const ADDITIVE = ['ek aur', 'aur ek', 'bhi', 'another', 'one more', 'also', 'एक और', 'और एक', 'भी', 'doosri', 'dusri', 'doosra', 'dusra', 'दूसरी', 'दूसरा'].map(normaliseText);
 const IN_PROGRESS =['ban raha', 'ban rahi', 'apply kiya', 'apply kar diya', 'बन रहा', 'बन रही', 'aavedan kiya', 'in process'].map(normaliseText);
 
+export const isRefusal = (text: string) => { const n = normaliseText(text); return L.REFUSAL_PHRASES.some((p) => hasPhrase(n, p)); };
+
 export function extractRules(text: string, state: SessionState): Extraction {
+  // Refusal first, on the raw text (before self-correction cleanup reads "rather" as "I mean"):
+  // "I prefer not to answer" must skip the field, never become the name "Answer".
+  if (isRefusal(text)) return extractRules('pata nahi', state);
   // Fillers out, self-corrections applied, length capped (spec 015 AC-1/2/4).
   const cleaned = cleanUtterance(text);
   const toks = tokenize(cleaned.text);
   const norm = toks.join(' ');
   const out: Extraction = { actions: [], side: null, affirm: false, deny: false, unsure: false, notes: [], greeting: false, otherService: false };
   if (!toks.length) return out;
+  // Refusal first, before any field extraction: "I prefer not to answer" must skip the field, never become the name "Answer".
   const pending = state.pending?.questionId ?? null;
   const pq = (prefix: string) => pending !== null && pending.startsWith(prefix);
   // Self-corrected mid-answer ("Saumya, arre nahi, Shweta"): the reply says what was kept.

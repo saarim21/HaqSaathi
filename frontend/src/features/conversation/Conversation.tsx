@@ -63,7 +63,7 @@ export function Conversation({ lang, messages, last, mic, interim, onMic, voiceS
             {noVoice && <p className="mb-2 rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{noVoice === 'hi' ? t.noHindiVoice : t.noEnglishVoice}</p>}
             {showFallback && <p className="mb-2 rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{mic.startsWith('error_') ? t.mic[mic] : t.voiceFallback}</p>}
             {/* Status and playback controls sit above the input so they never crowd the mic. */}
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <span className="min-w-0 truncate text-xs text-ink-muted">{voiceSupported ? t.mic[mic].split('.')[0] : t.mic.error_unsupported}{voiceInfo && <span data-secondary className="ml-1">· {t.voiceLabel}: {voiceInfo.name}{voiceInfo.romanized ? ` (${t.romanNote})` : ''}</span>}</span>
               <span className="flex shrink-0 gap-2">
                 <button onClick={onReplay} className="min-h-[36px] rounded-full border border-sand-400 bg-paper px-3 text-xs font-semibold text-ink">🔊 {t.replay}</button>

@@ -470,6 +470,7 @@ WISPR_API_KEY=your_wispr_api_key_here
 | 2026-12-12 | Voice-first features (spec 016) | Code-switching lexicon (incl. Devanagari-written English) with a 52-row table test; Easy mode (`set_easy` action, slower TTS, longer endpointing, answer hints, `[data-easy]` CSS); `next_steps` side topic from KB facts + end-screen card (a calendar reminder was built, then removed at the user's request); `draftToShortText` and scheme `resultsShareText` shared via the share sheet or wa.me. No new env vars, server routes or dependencies |
 | 2026-12-12 | Saathi assistant (spec 017) | `shared/assistant/` (intents, scheme detection, KB-only answers); `shared/kb/faq.ts` (ration + Ayushman Vay Vandana facts with status); chat hands factual questions to Saathi (`askSaathi`); pixel mascot with mood states; WhatsApp share removed; no new env vars or routes |
 | 2026-12-12 | Saathi: location removed | No geolocation, Maps links or coordinate tables; near-me answers use KB office types and a said/known district |
+| 2026-12-12 | Saathi: NFSA Mera Ration FAQ | 4 verified facts from the official NFSA PDF (Mera Ration app, One Nation One Ration Card, entitlement in app, grievance in app); intents `mera_ration`, `onorc`; 2 new chips; refusal phrases skip a field (spec 015 AC-13a) |
 
 ---
 To update, run `/planfirst` again.

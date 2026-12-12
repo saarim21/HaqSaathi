@@ -130,7 +130,7 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
       <Answer key={q.field} q={q} lang={lang} onAnswer={answer} onText={answerText} highlight={ambiguous} />
       <button onClick={() => answer(null)} className="min-h-[48px] rounded-xl border border-sand-400 bg-sand px-4 py-3 text-left font-medium text-ink-soft">{DONT_KNOW[lang]}</button>
       {interim && <p className="rounded-xl bg-sand px-3 py-2 italic text-ink-soft">{interim}…</p>}
-      {showFallback && <p className="rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{mic.startsWith('error_') ? t.mic[mic] : t.voiceFallback}</p>}
+      {showFallback && <p className="rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{q.kind !== 'number' && q.kind !== 'occupation' ? t.tapFallback : mic.startsWith('error_') ? t.mic[mic] : t.voiceFallback}</p>}
       <div className="mt-auto flex items-center justify-between gap-3 pt-2">
         <button onClick={back} disabled={!history.length} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold disabled:opacity-40">← {t.back}</button>
         {voiceSupported && (

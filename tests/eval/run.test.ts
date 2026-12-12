@@ -67,6 +67,8 @@ const SAATHI: Array<[string, 'hi' | 'en', Scheme | undefined, Intent | null, Sch
   ['kya lekar jaun', 'hi', 'ration', 'what_to_bring', 'ration'],
   ['application ka status kaise dekhe', 'hi', 'ration', 'status', 'ration'],
   ['reject ho gaya to kya kare', 'hi', 'ration', 'rejected', 'ration'],
+  ['mera ration app kya hai', 'hi', undefined, 'mera_ration', 'ration'],
+  ['Can I get my ration in another state?', 'en', undefined, 'onorc', 'ration'],
   ['ayushman card kaise banega', 'hi', undefined, 'how', 'vayvandana'],
   ['70 saal walon ka health card kisko milega', 'hi', undefined, 'who', 'vayvandana'],
   ['paas ka aspatal kahan hai', 'hi', undefined, 'nearest', 'vayvandana'],

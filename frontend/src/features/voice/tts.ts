@@ -66,31 +66,12 @@ export function rankVoices(all: SpeechSynthesisVoice[], lang: 'hi' | 'en'): Spee
 }
 
 // Some browser + OS pairs (Chrome on macOS with Lekha) drop Devanagari before it reaches the
-// voice. Probe each voice once, silently: a Devanagari sentence that "finishes" in < 0.5 s
-// was not spoken. 'error' = the voice failed (e.g. an online voice while offline).
-type Probe = 'ok' | 'dropped' | 'error';
-const probes = new Map<string, Promise<Probe>>();
-function probeDevanagari(s: SpeechSynthesis, voice: SpeechSynthesisVoice): Promise<Probe> {
-  // The Devanagari-dropping bug is a Chrome-on-desktop issue; on iPhone the probe would be audible.
-  if (isIOS()) return Promise.resolve('ok');
-  let p = probes.get(voice.name);
-  if (!p) {
-    p = new Promise<Probe>((resolve) => {
-      const u = new SpeechSynthesisUtterance('नमस्ते आप कैसे हैं आपका स्वागत है');
-      u.voice = voice; u.lang = voice.lang; u.volume = 0;
-      const t0 = Date.now();
-      u.onend = () => resolve(Date.now() - t0 > 500 ? 'ok' : 'dropped');
-      u.onerror = (e) => {
-        if (e.error === 'interrupted' || e.error === 'canceled') probes.delete(voice.name); // re-probe later
-        resolve('error');
-      };
-      s.speak(u);
-      setTimeout(() => resolve('error'), 5000);
-    });
-    probes.set(voice.name, p);
-  }
-  return p;
-}
+// voice. No up-front probe (it delayed the first reply by ~2 s): the first long Devanagari
+// sentence is timed instead. If it "finishes" in < 0.4 s it was not spoken; that voice is
+// remembered as dropping and the next one is tried. Off on iPhone (the bug is desktop Chrome).
+const dropsDevanagari = new Set<string>();
+const DROP_MIN_CHARS = 15; // shorter chunks can legitimately take < 0.4 s
+const DROP_MS = 400;
 
 /** The voice used for the most recent reply (shown in the UI so problems are visible). */
 export let lastVoice: VoiceInfo = null;
@@ -106,10 +87,12 @@ export async function hasVoiceFor(lang: 'hi' | 'en') {
 let easySpeech = false;
 export function setEasySpeech(on: boolean) { easySpeech = on; }
 
-function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: string[], lang: 'hi' | 'en', myGen: number): Promise<'ok' | 'error' | 'cancelled'> {
+function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: string[], lang: 'hi' | 'en', myGen: number, checkDrop = false): Promise<'ok' | 'error' | 'cancelled' | 'dropped'> {
   return (async () => {
     for (const chunk of chunks) {
       if (myGen !== generation) return 'cancelled';
+      const timed = checkDrop && !isIOS() && hasDevanagari(chunk) && chunk.length >= DROP_MIN_CHARS;
+      const t0 = Date.now();
       const r = await new Promise<'ok' | 'error'>((resolve) => {
         const u = new SpeechSynthesisUtterance(chunk);
         u.voice = voice;
@@ -120,6 +103,10 @@ function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: st
         s.speak(u);
       });
       if (r === 'error') return 'error';
+      if (timed) {
+        if (myGen === generation && Date.now() - t0 < DROP_MS) return 'dropped';
+        checkDrop = false; // one real sentence spoken: this voice reads Devanagari
+      }
       if (easySpeech) await new Promise((res) => setTimeout(res, 300)); // a breath between sentences
     }
     return myGen === generation ? 'ok' : 'cancelled';
@@ -143,15 +130,11 @@ export async function speak(text: string, lang: 'hi' | 'en'): Promise<SpeakResul
   let romanFallback: SpeechSynthesisVoice | null = null;
 
   for (const voice of candidates) {
-    if (needsDevanagari) {
-      const p = await probeDevanagari(s, voice);
-      if (myGen !== generation) return 'cancelled';
-      if (p === 'dropped') { romanFallback ??= voice; continue; }
-      if (p === 'error') continue;
-    }
+    if (needsDevanagari && dropsDevanagari.has(voice.name)) { romanFallback ??= voice; continue; }
     lastVoice = { name: voice.name, romanized: false };
-    const r = await speakChunks(s, voice, splitForSpeech(clean), lang, myGen);
+    const r = await speakChunks(s, voice, splitForSpeech(clean), lang, myGen, needsDevanagari);
     if (r === 'cancelled') return 'cancelled';
+    if (r === 'dropped') { dropsDevanagari.add(voice.name); romanFallback ??= voice; continue; }
     if (r === 'ok') return 'spoken';
     // voice failed mid-way (e.g. online voice lost network): try the next one
   }

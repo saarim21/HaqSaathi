@@ -75,7 +75,7 @@ export function Complete({ state, onBack, say }: { state: SessionState; onBack: 
       </Card>
 
       {/* Hear a short summary read aloud (spec 016 AC-12). */}
-      <button onClick={() => say(draftToShortText(d, lang).replace(/\*/g, ''), lang)} className="rounded-xl border border-ink bg-lilac py-3 text-sm font-semibold text-ink print:hidden">🔊 {t.hearSummary}</button>
+      <button onClick={() => say(draftToShortText(d, lang).replace(/\*/g, ''), lang)} className="flex w-full items-center justify-center gap-2 rounded-xl border border-ink bg-lilac px-4 py-3 text-sm font-semibold text-ink print:hidden"><span aria-hidden>🔊</span>{t.hearSummary}</button>
       <div className="flex gap-2 print:hidden">
         <button onClick={copy} className="flex-1 rounded-xl border border-sand-400 py-3 text-sm font-semibold">{copied ? `✓ ${t.copied}` : t.copy}</button>
         <button onClick={() => window.print()} className="flex-1 rounded-xl border border-sand-400 py-3 text-sm font-semibold">{t.print}</button>
