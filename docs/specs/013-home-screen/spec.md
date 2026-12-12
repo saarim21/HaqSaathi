@@ -11,13 +11,12 @@ A first screen that explains HaqSaathi in three steps and gets the household sta
 - When I tap a language, everything on the page switches to it.
 
 ## Acceptance criteria
-- AC-1 One responsive layout. At ≥768px: two columns (intro, steps and mascot left; start card right). Below 768px the same content stacks (intro, steps and mascot, then the start card) with no horizontal scroll.
+- AC-1 One responsive layout. At ≥768px: two columns (intro and steps left; start card right). Below 768px the same content stacks (intro and steps, then the start card) with no horizontal scroll.
 - AC-2 Every visible string comes from `UI[lang]`; switching language re-renders the whole page.
 - AC-3 Languages: हिंदी and English are enabled. ಕನ್ನಡ and தமிழ் are shown disabled, labelled "Planned".
 - AC-4 Service status (AI, Sarvam, Wispr) is collapsed by default under a "Service status" toggle and shows "Key not set" when a key is unset. Browser voice availability is visible without expanding.
 - AC-5 The disclaimer (unofficial, nothing submitted) and the privacy line are always visible.
 - AC-6 Start, Watch guided demo, Continue (when a session exists) and the theme toggle behave as before.
-- AC-7 The mascot (`frontend/public/mascot.png`) appears beside the steps on every screen size; it is decorative (`alt=""`).
 
 ## Constraints
 No government facts on this screen. Mode logic is unchanged (see 011-runtime-config).

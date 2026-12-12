@@ -37,17 +37,13 @@ export function Home({ lang, setLang, onStart, onDemo, onContinue, config, voice
           </h1>
           <p className="mt-4 text-xl text-ink">{t.tagline}</p>
           <p className="mt-2 text-lg text-ink-soft">{t.intro}</p>
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <ol className="space-y-3">
-              {t.steps.map((s, i) => (
-                <li key={i} className="flex items-center gap-3 text-lg text-ink">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-sand-400 text-sm font-semibold">{i + 1}</span>{s}
-                </li>
-              ))}
-            </ol>
-            {/* shortcut: PNG has an opaque cream background, so it sits in a rounded tile; swap in a transparent PNG to drop the tile. */}
-            <img src="/mascot.png" alt="" width={365} height={320} className="w-24 shrink-0 rounded-2xl sm:w-32 lg:w-40" />
-          </div>
+          <ol className="mt-6 space-y-3">
+            {t.steps.map((s, i) => (
+              <li key={i} className="flex items-center gap-3 text-lg text-ink">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-sand-400 text-sm font-semibold">{i + 1}</span>{s}
+              </li>
+            ))}
+          </ol>
         </section>
 
         <Card className="p-5 md:p-8">
