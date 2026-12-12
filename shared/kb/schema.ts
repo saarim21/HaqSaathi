@@ -70,15 +70,27 @@ export const ServiceDef = z.object({
 export type ServiceDef = z.infer<typeof ServiceDef>;
 
 // ---- scheme eligibility (spec 014) ----
+/** 28 states + 8 UTs. */
+export const STATE_CODES = [
+  'AP', 'AR', 'AS', 'BR', 'CG', 'GA', 'GJ', 'HR', 'HP', 'JH', 'KA', 'KL', 'MP', 'MH', 'MN', 'ML', 'MZ', 'NL', 'OD', 'PB', 'RJ', 'SK', 'TN', 'TS', 'TR', 'UP', 'UK', 'WB',
+  'AN', 'CH', 'DH', 'DL', 'JK', 'LA', 'LD', 'PY',
+] as const;
+export const StateCode = z.enum(STATE_CODES);
+export type StateCode = z.infer<typeof StateCode>;
+
 /** Closed list: a rule can only test a field the questionnaire actually asks. */
-export const EligibilityField = z.enum(['rationCard', 'adultWoman', 'hasLpg', 'category', 'pmayg']);
+export const EligibilityField = z.enum([
+  'gender', 'age', 'maritalStatus', 'state', 'area', 'category', 'disability', 'minority', 'student',
+  'employment', 'govtEmployee', 'occupation', 'bpl', 'income',
+  'rationCard', 'hasLpg', 'pmayg',
+]);
 export type EligibilityField = z.infer<typeof EligibilityField>;
 
 export const Rule = z.object({
   field: EligibilityField,
-  op: z.enum(['eq', 'in']),
-  value: z.union([z.string(), z.array(z.string()).min(1)]),
-}).strict();
+  op: z.enum(['eq', 'in', 'gte', 'lte']),
+  value: z.union([z.string(), z.number(), z.array(z.string()).min(1)]),
+}).strict().refine((r) => ((r.op === 'gte' || r.op === 'lte') ? typeof r.value === 'number' : r.op === 'in' ? Array.isArray(r.value) : typeof r.value === 'string'), { message: 'op and value type do not match' });
 export type Rule = z.infer<typeof Rule>;
 
 export const SchemeDef = z.object({
@@ -86,14 +98,20 @@ export const SchemeDef = z.object({
   name: Bilingual,
   benefit: Bilingual,
   applyUrl: z.string().url(),
+  /** State scheme: only shown when the person chose this state. Absent = central. */
+  state: StateCode.optional(),
   /** All must hold. */
   requires: z.array(Rule),
   /** At least one must hold (empty = no such condition). */
   anyOf: z.array(Rule),
-  /** Shown as "needs X" when no anyOf rule is met, or when criteria are unverified. */
+  /** Shown as "needs X" when no anyOf rule is met, when criteria are unverified, or for list-based schemes. */
   extraNeed: Bilingual.optional(),
   /** None may hold. */
   excludes: z.array(Rule),
+  /** Eligibility depends on a government list (SECC, state list): never above "possibly". */
+  listBased: z.literal(true).optional(),
+  /** Always shown: conditions the questionnaire deliberately does not ask (e.g. income-tax payers). */
+  note: Bilingual.optional(),
   verification: Verification.extend({ sourceId: z.string() }),
 }).strict();
 export type SchemeDef = z.infer<typeof SchemeDef>;

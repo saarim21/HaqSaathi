@@ -2,8 +2,8 @@
 import { SCHEMES } from '../kb/schemes';
 import type { Bilingual, EligibilityField, Rule, SchemeDef } from '../kb/schema';
 
-/** Absent or null = unknown (not asked yet, or "don't know"). */
-export type Answers = Partial<Record<EligibilityField, string | null>>;
+/** Absent or null = unknown (not asked yet, or "don't know"). Age and income are numbers. */
+export type Answers = Partial<Record<EligibilityField, string | number | null>>;
 export type Tri = boolean | 'unknown';
 export type Outcome = 'likely' | 'possibly' | 'unlikely';
 export type SchemeResult = {
@@ -17,7 +17,12 @@ export type SchemeResult = {
 export function ruleResult(rule: Rule, answers: Answers): Tri {
   const v = answers[rule.field];
   if (v == null) return 'unknown';
-  return Array.isArray(rule.value) ? rule.value.includes(v) : rule.value === v;
+  switch (rule.op) {
+    case 'eq': return v === rule.value;
+    case 'in': return (rule.value as string[]).includes(v as string);
+    case 'gte': return typeof v === 'number' ? v >= (rule.value as number) : 'unknown';
+    case 'lte': return typeof v === 'number' ? v <= (rule.value as number) : 'unknown';
+  }
 }
 
 export function anyOfMet(s: SchemeDef, answers: Answers): Tri {
@@ -28,17 +33,24 @@ export function anyOfMet(s: SchemeDef, answers: Answers): Tri {
 
 export function evaluateScheme(s: SchemeDef, answers: Answers): SchemeResult {
   const failed = [...s.requires.filter((x) => ruleResult(x, answers) === false), ...s.excludes.filter((x) => ruleResult(x, answers) === true)];
-  if (failed.length) return { scheme: s, outcome: 'unlikely', fields: failed.map((x) => x.field) };
+  if (failed.length) return { scheme: s, outcome: 'unlikely', fields: [...new Set(failed.map((x) => x.field))] };
 
   const unknown = [...s.requires, ...s.excludes].filter((x) => ruleResult(x, answers) === 'unknown').map((x) => x.field);
   const any = anyOfMet(s, answers);
   if (any === 'unknown') unknown.push(...s.anyOf.filter((x) => ruleResult(x, answers) === 'unknown').map((x) => x.field));
-  const verified = s.verification.status === 'verified';
+  // Unverified criteria or a government list: only an official check can say more than "possibly".
+  const capped = s.verification.status !== 'verified' || s.listBased === true;
 
-  if (!unknown.length && any === true && verified) return { scheme: s, outcome: 'likely', fields: [] };
-  // Not meeting any anyOf rule, or unverified criteria, still leaves an official route open: "needs X", never "no".
-  const extraNeed = any !== true || !verified ? s.extraNeed : undefined;
+  if (!unknown.length && any === true && !capped) return { scheme: s, outcome: 'likely', fields: [] };
+  // Not meeting any anyOf rule still leaves an official route open: "needs X", never "no".
+  const extraNeed = any !== true || capped ? s.extraNeed : undefined;
   return { scheme: s, outcome: 'possibly', fields: [...new Set(unknown)], extraNeed };
 }
 
-export const evaluateAll = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => schemes.map((s) => evaluateScheme(s, answers));
+/** Central schemes, plus state schemes for the chosen state only. */
+export const applicableSchemes = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => schemes.filter((s) => !s.state || s.state === answers.state);
+
+export const evaluateAll = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => applicableSchemes(answers, schemes).map((s) => evaluateScheme(s, answers));
+
+/** False when no state was given or we have no state schemes for it (UI shows "not covered yet"). */
+export const stateCovered = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => typeof answers.state === 'string' && schemes.some((s) => s.state === answers.state);

@@ -34,7 +34,7 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
     }
   }, [field, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const answer = (value: string | null) => field && setAnswers((a) => ({ ...a, [field]: value }));
+  const answer = (value: string | number | null) => field && setAnswers((a) => ({ ...a, [field]: value }));
   const back = () => setAnswers((a) => { const k = Object.keys(a); const c = { ...a }; delete c[k[k.length - 1] as keyof Answers]; return c; });
 
   voiceRef.current = async (text: string) => {
