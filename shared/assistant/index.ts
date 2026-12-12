@@ -52,12 +52,12 @@ const T = {
 /** Suggested questions (spec 017 AC-11). Each must map to its intended intent; see tests. */
 export const SUGGESTED: Record<Scheme, Record<Language, string[]>> = {
   ration: {
-    hi: ['हेल्पलाइन नंबर क्या है?', 'फ़ॉर्म भरने में कौन मदद करेगा?', 'मेरे पास कौन सा ऑफ़िस है?', 'क्या लेकर जाऊँ?', 'स्टेटस कैसे देखूँ?', 'रिजेक्ट हो जाए तो क्या करें?', 'कोई फ़ीस लगती है?', 'कितने बजे खुलता है?'],
-    en: ['What is the helpline number?', 'Who can help me fill the form?', 'Which office is near me?', 'What should I bring?', 'How do I check the status?', 'What if it is rejected?', 'Is there a fee?', 'What are the office timings?'],
+    hi: ['हेल्पलाइन नंबर क्या है?', 'फ़ॉर्म भरने में कौन मदद करेगा?', 'आवेदन कैसे करें?', 'क्या लेकर जाऊँ?', 'स्टेटस कैसे देखूँ?', 'रिजेक्ट हो जाए तो क्या करें?', 'कोई फ़ीस लगती है?', 'कितने बजे खुलता है?'],
+    en: ['What is the helpline number?', 'Who can help me fill the form?', 'How do I apply?', 'What should I bring?', 'How do I check the status?', 'What if it is rejected?', 'Is there a fee?', 'What are the office timings?'],
   },
   vayvandana: {
-    hi: ['किसको मिलेगा?', 'क्या मिलेगा?', 'कार्ड कैसे बनेगा?', 'कौन से कागज़?', 'पास का अस्पताल?', 'अपॉइंटमेंट चाहिए?', 'स्टेटस कैसे देखें?', 'कार्ड नहीं बना तो?'],
-    en: ['Who can get it?', 'What does it give?', 'How do I make the card?', 'Which documents?', 'Nearest hospital?', 'Need an appointment?', 'Check card status', 'Card not made?'],
+    hi: ['किसको मिलेगा?', 'क्या मिलेगा?', 'कार्ड कैसे बनेगा?', 'कौन से कागज़?', 'हेल्पलाइन नंबर?', 'अपॉइंटमेंट चाहिए?', 'स्टेटस कैसे देखें?', 'कार्ड नहीं बना तो?'],
+    en: ['Who can get it?', 'What does it give?', 'How do I make the card?', 'Which documents?', 'Helpline number?', 'Need an appointment?', 'Check card status', 'Card not made?'],
   },
 };
 

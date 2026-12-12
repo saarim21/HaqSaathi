@@ -12,8 +12,8 @@ Status: done (2026-12-12). Real mic is a manual check. Location (GPS, Maps) was 
 - AC-5 Questions in Hindi, Roman Hinglish, English and Devanagari-written English map to the right topic and scheme. Scheme comes from words ("ayushman", "70 saal", "बुज़ुर्ग"), else the screen; if still unclear Saathi asks which.
 - AC-6 Unknown questions get "I don't know that yet", the relevant helpline and suggested questions.
 
-## Near me (no location)
-- AC-7 "Near me" questions get the office type from the KB (block RTPS counter / CSC; empanelled-hospital finder for Ayushman). No location is read.
+## Near me (no location, no suggested chip)
+- AC-7 No suggested question mentions "near me". Typed "near me" questions get the office type from the KB (block RTPS counter / CSC; empanelled-hospital finder for Ayushman). No location is read.
 - AC-8 If the user names a Bihar district, or the chat already knows it, the answer says "For <district> district".
 
 ## Chat hand-off
