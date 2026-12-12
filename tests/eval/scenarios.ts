@@ -175,6 +175,9 @@ export const SCENARIOS: Scenario[] = [
   { id: 'S59', area: 'side-question', title: '"what is my name" while the name is asked does not become the name', language: 'en',
     turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'what is my name'],
     expect: { members: [{ name: null }], pending: 'member_name:m1', lastIncludes: ['name not given yet', 'your name'] } },
+  { id: 'S60', area: 'correction', title: '"राहुल सिंह… उनका नाम तो रोहन सिंह है" while the father\'s name is asked names the father, not you (from a real test)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'दो लोग', 'पिता', 'सोनिया सिंह', '15', 'राहुल सिंह उनका नाम तो रोहन सिंह है'],
+    expect: { members: [{ name: 'सोनिया सिंह' }, { relation: 'father', name: 'रोहन सिंह' }], pending: 'member_age:m2' } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },

@@ -260,7 +260,11 @@ export function extractRules(text: string, state: SessionState): Extraction {
       const segRelIdx = seg.map((t, i) => (L.RELATION_TOKENS.has(t) ? i : -1)).filter((i) => i >= 0);
       let target: Member | undefined = resolveMembers(seg, state.members, segRelIdx)[0];
       if (!target && seg.some((t) => SELF_CUES.has(t))) target = state.members.find((m) => m.relation === 'self');
-      if (!target && seg.some((t) => L.PRONOUNS.has(t))) target = pronounTarget(state, seg);
+      if (!target && seg.some((t) => L.PRONOUNS.has(t))) {
+        // "unka naam X" while a name is asked = the person being asked about; "uski umar" = the one before.
+        const asked = pq('member_name:') && seg.some((t) => L.NAME_WORDS.has(t)) ? state.members.find((m) => m.id === pending!.split(':')[1]) : undefined;
+        target = asked ?? pronounTarget(state, seg);
+      }
       if (!target && pq('member_') && seg.some((t) => L.FIX_WORDS.has(t))) target = state.members.find((m) => m.id === pending!.split(':')[1]);
       if (!target) continue;
       const patch: { age?: number | null; name?: string | null } = {};
@@ -406,7 +410,7 @@ function pronounTarget(state: SessionState, seg: string[]): Member | undefined {
   const prev = previousMember(state);
   if (prev && fits(prev)) return prev;
   const until = prev ? state.members.indexOf(prev) : state.members.length;
-  return [...state.members.slice(0, until)].reverse().find(fits) ?? (g === null ? prev : undefined);
+  return [...state.members.slice(0, until)].reverse().find(fits);
 }
 
 function isCountQuestion(pending: string | null) {
