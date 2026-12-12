@@ -91,6 +91,10 @@ describe('spec 014 AC-3/AC-4/AC-5/AC-16: outcomes', () => {
 });
 
 describe('spec 014 AC-15: state schemes', () => {
+  it('picker lists only covered states, Bihar first, then Other', () => {
+    expect(QUESTIONS.find((q) => q.field === 'state')!.options.map((o) => o.value)).toEqual(['BR', 'DL', 'KA', 'MH', 'TN', 'other']);
+    expect(stateCovered({ state: 'other' })).toBe(false);
+  });
   it('Bihar schemes only for Bihar', () => {
     expect(evaluateAll({ state: 'BR' }).some((r) => r.scheme.id === 'nfsa_bihar')).toBe(true);
     expect(evaluateAll({ state: 'KA' }).some((r) => r.scheme.id === 'nfsa_bihar')).toBe(false);

@@ -24,7 +24,7 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-11 If the ration card result is likely or possible, a button starts the ration-card preparation flow.
 
 ### v2 (13-question set)
-- AC-12 Questions, in order: gender · age (1–115) · marital status (only female ≥18 or male ≥21) · state/UT (36) · urban/rural · category (General/OBC/PVTG/SC/ST/DNT) · disability · minority · student · employment (only if not a student) · government employee (only if employed) · job (only if employed or self-employed) · BPL · family annual income (only if BPL). Follow-ups `rationCard`, `hasLpg`, `pmayg` are asked only when they can change a result.
+- AC-12 Questions, in order: gender · age (1–115) · marital status (only female ≥18 or male ≥21) · state (only covered states are listed, plus "Other state / UT"; voice understands all 36) · urban/rural · category (General/OBC/PVTG/SC/ST/DNT) · disability · minority · student · employment (only if not a student) · government employee (only if employed) · job (only if employed or self-employed) · BPL · family annual income (only if BPL). Follow-ups `rationCard`, `hasLpg`, `pmayg` are asked only when they can change a result.
 - AC-13 Age and income are numbers. Age outside 1–115 is rejected and re-asked. Income may be spoken ("dedh lakh", "15 hazaar mahina" → ×12).
 - AC-14 The job is free text or a tap; it maps to a closed occupation list. Free text (job, income) is turned into a closed value in memory and never stored or logged.
 - AC-15 State schemes appear only for the chosen state. Covered: Bihar, Karnataka, Tamil Nadu, Delhi, Maharashtra. Any other or skipped state shows "State schemes for X are not covered yet".

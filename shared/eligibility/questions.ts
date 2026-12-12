@@ -2,6 +2,7 @@
 // Core questions are always asked unless `askIf` says no; follow-ups only when they can change a result.
 import type { Bilingual, EligibilityField } from '../kb/schema';
 import type { Answers } from './evaluate';
+import { SCHEMES } from '../kb/schemes';
 import { STATES } from './states';
 
 export type Option = { value: string; label: Bilingual };
@@ -57,7 +58,12 @@ export const QUESTIONS: Question[] = [
     field: 'state', kind: 'state', core: true,
     text: { en: 'Which state or union territory do you live in?', hi: 'आप किस राज्य या केंद्र शासित प्रदेश में रहते हैं?' },
     short: { en: 'your state', hi: 'आपका राज्य' },
-    options: STATES.map((s) => ({ value: s.code, label: s.name })),
+    // Only states we have schemes for; everyone else picks "Other" and gets central schemes plus the not-covered note.
+    // Voice still understands all 36 names, so a spoken "Kerala" gets the note naming Kerala.
+    options: [
+      ...STATES.filter((s) => SCHEMES.some((x) => x.state === s.code)).map((s) => ({ value: s.code, label: s.name })),
+      o('other', 'Other state / UT', 'अन्य राज्य / केंद्र शासित प्रदेश'),
+    ],
   },
   {
     field: 'area', kind: 'choice', core: true,
