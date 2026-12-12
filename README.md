@@ -22,6 +22,14 @@ Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
 - Detects **"add a name to an existing card"** and points to the official route.
 - Answers side questions (for example "how much ration will I get?") using sourced facts only.
 - Understands Hinglish in Devanagari or Roman script, plus corrections like "Patna nahi, Gaya", "mera naam galat hai" and "उनकी उम्र 25 है".
+- **Holds up off-script:**
+  - It ignores fillers ("umm", "matlab") and takes the last answer when you change your mind mid-sentence ("3… I mean 4", "female, no, male").
+  - It reads negation ("not married"), pronouns ("she is 32") and compound numbers ("thirty eight").
+  - Several answers in one sentence are all used.
+  - Off-topic or abusive replies get one calm line, then the same question again.
+  - Voice commands work: "go back", "repeat", "start over" and "undo".
+  - Listening waits through pauses, and answers survive a refresh.
+  - A seeded stress test sends 5,000 random turns through both flows. See [`docs/mentor-test.md`](docs/mentor-test.md) for things to try.
 
 ## How it works
 
