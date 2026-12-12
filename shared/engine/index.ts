@@ -73,6 +73,16 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const llmSide = SideTopic.safeParse(ctx.side);
   const side = ex.side ?? (llmSide.success && llmSide.data !== 'repeat' ? llmSide.data : null);
 
+  // "Correcting" a name to what is already recorded means speech recognition keeps mishearing it:
+  // say so and offer typing, instead of claiming a change (spec 015 AC-24).
+  const same = actions.flatMap((a) => {
+    if (a.type !== 'update_member' || !a.patch.name) return [];
+    const m = state.members.find((x) => x.id === a.id);
+    return m?.name && normaliseText(m.name) === normaliseText(a.patch.name) ? [m] : [];
+  })[0];
+  const sameName = same?.name ?? null;
+  // ...and ask for that name again, so a typed name lands on the right question.
+  if (same) actions.splice(0, actions.length, ...actions.filter((a) => !(a.type === 'update_member' && a.id === same.id)), { type: 'reopen_question', questionId: `member_name:${same.id}` });
   const applied: Action[] = [];
   const rejected: string[] = [];
   for (const a of actions) {
@@ -103,7 +113,8 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   if (s.workflow !== prevWorkflow && s.workflow === 'new_ration_card') parts.push(S.ackNewCard);
   if (ex.notes.includes('add_member_declined')) parts.push(S.addMemberDeclined);
 
-  const ack = ackText(applied.filter((a) => a.type !== 'change_language'), s, prevQ, ex.notes.includes('self_corrected'));
+  const ack = ackText(applied.filter((a) => a.type !== 'change_language' && !(sameName && a.type === 'reopen_question')), s, prevQ, ex.notes.includes('self_corrected'));
+  if (sameName) parts.push(S.sameName(sameName));
   if (ack) parts.push(ack);
 
   if (side && side !== 'repeat') {
@@ -153,8 +164,13 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
 /** Re-render the pending question (after a language switch from the UI, or "repeat"). */
 /** Of the recogniser's guesses, the one the rules understand best (spec 015 AC-15). Ties keep the recogniser's order. */
 export function bestAlternative(alts: string[], state: SessionState): string {
-  const score = (t: string) => { const ex = extractRules(t, state); return ex.actions.length * 2 + (ex.side ? 1 : 0) + (ex.affirm || ex.deny ? 1 : 0); };
-  let best = alts[0] ?? ''; let top = -1;
+  const score = (t: string) => {
+    const ex = extractRules(t, state);
+    // A "new" name identical to the recorded one is the recogniser repeating its mistake: rank it last.
+    const repeats = ex.actions.some((a) => a.type === 'update_member' && !!a.patch.name && normaliseText(state.members.find((m) => m.id === a.id)?.name ?? '') === normaliseText(a.patch.name));
+    return repeats ? -1 : ex.actions.length * 2 + (ex.side ? 1 : 0) + (ex.affirm || ex.deny ? 1 : 0);
+  };
+  let best = alts[0] ?? ''; let top = -2;
   for (const a of alts) { const sc = score(a); if (sc > top) { top = sc; best = a; } }
   return best;
 }

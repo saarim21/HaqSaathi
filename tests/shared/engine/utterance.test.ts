@@ -73,3 +73,13 @@ describe('undo', () => {
     expect(undoResponse(s).text).toMatch(/^Done, I undid/);
   });
 });
+
+// Spec 015 AC-24: of the recogniser's guesses, never pick one that "corrects" a name to what is already recorded.
+import { bestAlternative } from '@shared/engine';
+import { converse } from '../../helpers/run';
+describe('recognition alternatives (engine)', () => {
+  it('prefers the guess that actually changes the misheard name', () => {
+    const { state } = converse(['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'दो लोग', 'माँ', 'सोनिया सिंह', '30', 'पदम सिंह']);
+    expect(bestAlternative(['उनका नाम पदम सिंह है', 'उनका नाम पद्म सिंह है'], state)).toBe('उनका नाम पद्म सिंह है');
+  });
+});

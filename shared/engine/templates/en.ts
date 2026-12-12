@@ -75,6 +75,7 @@ export const en: Strings = {
   recallItem: (who: string, name: string, age: number | null) => `${who}: ${name}${age === null ? '' : `, ${age}`}`,
   recallNone: "I haven't noted any names yet.",
   notYet: 'name not given yet',
+  sameName: (n: string) => `I heard "${n}" again, the same as before. Voice may be mishearing it: please type the name below and press Send.`,
   offTopic: "I can only help with preparing a ration card application, so I can't answer that. Let's continue.",
   abuse: "I understand this can be frustrating. I'm here to help — let's try again.",
   help: 'You can answer by speaking, typing or tapping a button. To fix a mistake, say e.g. "not Gaya, Patna".',

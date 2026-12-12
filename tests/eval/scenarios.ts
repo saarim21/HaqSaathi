@@ -184,6 +184,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'S62', area: 'correction', title: 'Roman "Saumya Singh nahi Shweta Singh" as a name answer keeps the second name',
     turns: [NEW, 'Gaya', 'gaon', 'ek', 'Saumya Singh nahi Shweta Singh'],
     expect: { members: [{ name: 'Shweta Singh' }], pending: 'member_age:m1' } },
+  { id: 'S63', area: 'fallback', title: 'Recogniser keeps mishearing a name (पद्म → पदम): says so, asks the name again, typed name is kept (from a real test)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'दो लोग', 'माँ', 'सोनिया सिंह', '30', 'पदम सिंह', 'नहीं नहीं उनका नाम पदम सिंह है', 'पद्म सिंह'],
+    expect: { members: [{ name: 'सोनिया सिंह' }, { relation: 'mother', name: 'पद्म सिंह' }], pending: 'member_age:m2', lastExcludes: ['नाम बदलकर पदम'],
+      check: (_s, r) => (r[r.length - 2].text.includes('टाइप') ? null : 'did not offer typing after the same name was heard again') } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },
