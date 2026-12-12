@@ -18,7 +18,7 @@ export const UI = {
     noSpeech: 'मुझे कुछ सुनाई नहीं दिया। माइक दबाकर बोलें, या कोई जवाब दबाएँ।',
     hearSummary: 'सारांश सुनें',
     saathi: {
-      open: 'साथी से पूछें', title: 'साथी से पूछिए', hint: 'राशन कार्ड या आयुष्मान वय वंदना (70+) के बारे में कोई भी सवाल।',
+      open: 'साथी से पूछें', title: 'साथी', bubble: 'मैं साथी हूँ, कुछ भी पूछिए!', hint: 'राशन कार्ड या आयुष्मान वय वंदना (70+) के बारे में कोई भी सवाल।',
       ration: 'राशन कार्ड', vv: 'आयुष्मान वय वंदना (70+)', placeholder: 'अपना सवाल लिखें…', ask: 'पूछें', speak: 'बोलकर पूछें',
       useLocation: 'मेरी जगह इस्तेमाल करें', locating: 'जगह देख रहे हैं…', locDenied: 'जगह नहीं मिली। अपने ज़िले का नाम बोलें या लिखें।',
       mapsNote: 'मैप खोलने पर आपकी खोज (और जगह) Google Maps को जाती है। हम आपकी जगह सेव नहीं करते।',
@@ -82,7 +82,7 @@ export const UI = {
     noSpeech: "I didn't hear anything. Tap the mic and speak, or tap an answer.",
     hearSummary: 'Hear summary',
     saathi: {
-      open: 'Ask Saathi', title: 'Ask Saathi', hint: 'Any question about the ration card or Ayushman Vay Vandana (70+).',
+      open: 'Ask Saathi', title: 'Saathi', bubble: "I'm Saathi. Ask me anything!", hint: 'Any question about the ration card or Ayushman Vay Vandana (70+).',
       ration: 'Ration card', vv: 'Ayushman Vay Vandana (70+)', placeholder: 'Type your question…', ask: 'Ask', speak: 'Ask by voice',
       useLocation: 'Use my location', locating: 'Finding your location…', locDenied: 'Could not get your location. Say or type your district.',
       mapsNote: 'Opening Maps sends your search (and location) to Google Maps. We do not save your location.',

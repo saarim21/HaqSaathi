@@ -25,7 +25,10 @@ type Props = {
   position: string;
 };
 
-export function Saathi({ lang, scheme: screenScheme, session, muted, easy, voiceSupported, ask, onActivate, position }: Props) {
+export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, easy, voiceSupported, ask, onActivate, position }: Props) {
+  // Saathi has its own Hindi / English switch; it follows the app until the user changes it.
+  const [lang, setLang] = useState<Language>(appLang);
+  useEffect(() => { setLang(appLang); }, [appLang]);
   const t = UI[lang];
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -101,8 +104,13 @@ export function Saathi({ lang, scheme: screenScheme, session, muted, easy, voice
     <>
       <div className={`fixed z-30 print:hidden ${position}`}>
         <button onClick={() => { setOpen(true); setMood('happy'); }} aria-label={t.saathi.open} title={t.saathi.open}
-          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 4px 8px rgb(0 0 0 / .35))' }}>
-          <SaathiSprite mood={open ? 'happy' : 'idle'} className="h-16 w-16" />
+          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+          {!open && (
+            <span className="saathi-bubble relative mt-1 whitespace-nowrap rounded-2xl rounded-br-sm border border-sand-400 bg-paper px-3 py-1.5 text-xs font-semibold text-ink shadow-lg">
+              {t.saathi.bubble}
+            </span>
+          )}
+          <SaathiSprite mood={open ? 'happy' : 'idle'} className="h-[70px] w-[70px] drop-shadow-[0_4px_8px_rgb(0_0_0_/_0.35)]" />
         </button>
       </div>
       <dialog ref={ref} onClose={close} onClick={(e) => e.target === ref.current && close()} aria-labelledby="saathi-title"
@@ -115,6 +123,8 @@ export function Saathi({ lang, scheme: screenScheme, session, muted, easy, voice
                 <h2 id="saathi-title" className="font-serif text-xl font-medium">{t.saathi.title}</h2>
                 <p className="text-ink-soft">{t.saathi.hint}</p>
               </div>
+              <button onClick={() => { stopSpeaking(); setLang(lang === 'hi' ? 'en' : 'hi'); setAnswer(null); setNote(''); }}
+                aria-label={lang === 'hi' ? 'English' : 'हिंदी'} className="min-h-[44px] min-w-[44px] rounded-full border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
               <button onClick={close} aria-label={t.close} className="min-h-[44px] min-w-[44px] rounded-full border border-sand-400 text-lg">✕</button>
             </div>
 
