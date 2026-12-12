@@ -10,7 +10,7 @@ import { nextQuestion, stageFor } from './planner';
 import { ackText, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
-export { buildDraft, draftToText, type Draft } from './draft';
+export { buildDraft, draftToShortText, draftToText, type Draft } from './draft';
 export { calcEntitlement } from './entitlement';
 export { requiredDocIds, headOfHousehold, documentSummary, missingMemberFields } from './rules';
 export { memberLabel, relationLabel, districtName, strings, type Option } from './templates';

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { Language } from '@shared/engine';
 import type { EligibilityField } from '@shared/kb';
+import { shareText } from '@frontend/components/share';
 import {
-  DONT_KNOW, askedCount, evaluateAll, extraAnswers, matchDetailed, nextField, parseSavedAnswers, questionFor, stateByCode, stateCovered,
+  DONT_KNOW, askedCount, resultsShareText, evaluateAll, extraAnswers, matchDetailed, nextField, parseSavedAnswers, questionFor, stateByCode, stateCovered,
   type Answers, type MatchResult, type Outcome, type Question, type SchemeResult,
 } from '@shared/eligibility';
 import { UI } from '@frontend/features/i18n/ui';
@@ -215,9 +216,10 @@ function Results({ lang, say, answers, results, onBack, onRestart, onPrepareCard
       )}
       {showCard && <button onClick={onPrepareCard} className="rounded-2xl border border-ink bg-lilac py-3.5 font-semibold text-ink">{t.prepareCard} →</button>}
       <p className="text-xs leading-relaxed text-ink-muted">{t.onlyOfficial}</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button onClick={onBack} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">← {t.back}</button>
         <button onClick={onRestart} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">↺ {t.startAgain}</button>
+        <button onClick={() => void shareText(resultsShareText(results, lang))} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">📤 {t.share}</button>
       </div>
       {open && <SchemeDetail lang={lang} r={open} answers={answers} say={say} onClose={() => setOpen(null)} />}
     </div>

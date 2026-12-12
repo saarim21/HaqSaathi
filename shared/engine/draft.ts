@@ -29,7 +29,7 @@ export type Draft = {
   location: { district: string; areaType: string };
   members: Array<{ id: string; label: string; relation: string; name: string; age: string; onAnotherCard: boolean; isHead: boolean }>;
   category: string;
-  documents: Array<{ id: string; label: string; status: string; partOfMergedPdf: boolean }>;
+  documents: Array<{ id: string; label: string; status: string; ready: boolean; partOfMergedPdf: boolean }>;
   mergedPdfNote: string;
   entitlement: { phhKg: number; aayKg: number; note: string };
   steps: string[];
@@ -129,7 +129,7 @@ export function buildDraft(state: SessionState, now: number): Draft {
     })),
     category: state.declared.category ? S.cat[state.declared.category] : t.notGiven,
     documents: DOCUMENTS.filter((d) => docs.required.includes(d.id)).map((d) => ({
-      id: d.id, label: d.label[lang], status: t.status[state.documents[d.id] ?? 'not_asked'], partOfMergedPdf: d.partOfMergedPdf,
+      id: d.id, label: d.label[lang], status: t.status[state.documents[d.id] ?? 'not_asked'], ready: state.documents[d.id] === 'available', partOfMergedPdf: d.partOfMergedPdf,
     })),
     mergedPdfNote: t.merged,
     entitlement: { phhKg: calcEntitlement('PHH', n).kgPerMonth, aayKg: calcEntitlement('AAY', n).kgPerMonth, note: t.entNote },
@@ -161,4 +161,29 @@ export function draftToText(d: Draft, lang: 'hi' | 'en'): string {
     '', `${L.conf}:`, ...d.needsConfirmation.map((f) => `- ${f.text}${f.sourceUrl ? ` (${f.sourceUrl})` : ''}`),
   ];
   return lines.join('\n');
+}
+
+/**
+ * Short, shareable summary (spec 016 AC-11): about 10 lines to show at the CSC / RTPS counter or send to family.
+ * Built only from the draft, which never holds Aadhaar, OTP, mobile or bank numbers.
+ */
+export function draftToShortText(d: Draft, lang: 'hi' | 'en'): string {
+  const L = lang === 'hi'
+    ? { place: 'स्थान', fam: 'परिवार', cat: 'वर्ग', ready: 'तैयार', todo: 'अभी तैयार करने हैं', next: 'आगे', apply: 'ऑनलाइन या RTPS काउंटर पर खुद आवेदन करें', by: 'हक़साथी से बना' }
+    : { place: 'Place', fam: 'Family', cat: 'Category', ready: 'Ready', todo: 'Still to arrange', next: 'Next', apply: 'apply yourself online or at an RTPS counter', by: 'Made with HaqSaathi' };
+  const ready = d.documents.filter((x) => x.ready).map((x) => x.label);
+  const todo = d.documents.filter((x) => !x.ready).map((x) => x.label);
+  const helpline = [...d.facts, ...d.needsConfirmation].find((f) => f.id === 'helpline');
+  return [
+    `*${d.title}*`,
+    d.disclaimer,
+    `${L.place}: ${d.location.district}, ${d.location.areaType}`,
+    `${L.fam}: ${d.members.map((m) => `${m.relation} ${m.name} (${m.age})`).join(', ')}`,
+    `${L.cat}: ${d.category}`,
+    ...(ready.length ? [`✓ ${L.ready}: ${ready.join(', ')}`] : []),
+    ...(todo.length ? [`✗ ${L.todo}: ${todo.join(', ')}`] : []),
+    `${L.next}: ${d.portalUrl.replace(/^https:\/\//, '')} · ${L.apply}`,
+    ...(helpline ? [helpline.text] : []),
+    `— ${L.by}`,
+  ].join('\n');
 }

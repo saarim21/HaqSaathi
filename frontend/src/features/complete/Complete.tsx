@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { buildDraft, draftToText, type Language, type SessionState } from '@shared/engine';
+import { buildDraft, draftToShortText, draftToText, type Language, type SessionState } from '@shared/engine';
 import { nextSteps } from '@shared/engine/templates';
 import { downloadIcs, reminderIcs } from './ics';
+import { shareText } from '@frontend/components/share';
 import { UI } from '@frontend/features/i18n/ui';
 import { Card, FactChips, StatusChip } from '@frontend/components/ui';
 import { OpenPortalButton, PortalCompanion } from '@frontend/components/PortalCompanion';
@@ -77,6 +78,12 @@ export function Complete({ state, onBack, say }: { state: SessionState; onBack: 
         ))}</ul>
       </Card>
 
+      {/* Share a short summary (spec 016 AC-12): WhatsApp / share sheet, or hear it read aloud. */}
+      <div className="grid grid-cols-2 gap-2 print:hidden">
+        <button onClick={() => void shareText(draftToShortText(d, lang))} className="rounded-xl border border-ink bg-lilac py-3 text-sm font-semibold text-ink">📤 {t.share}</button>
+        <button onClick={() => say(draftToShortText(d, lang).replace(/\*/g, ''), lang)} className="rounded-xl border border-sand-400 py-3 text-sm font-semibold">🔊 {t.hearSummary}</button>
+      </div>
+      <p className="-mt-1 text-center text-xs text-ink-muted print:hidden">{t.shareSafe}</p>
       <div className="flex gap-2 print:hidden">
         <button onClick={copy} className="flex-1 rounded-xl border border-sand-400 py-3 text-sm font-semibold">{copied ? `✓ ${t.copied}` : t.copy}</button>
         <button onClick={() => window.print()} className="flex-1 rounded-xl border border-sand-400 py-3 text-sm font-semibold">{t.print}</button>

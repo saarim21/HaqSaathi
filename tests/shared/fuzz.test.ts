@@ -1,7 +1,7 @@
 // Spec 015 AC-23: seeded stress test. Random off-script turns through both flows must never
 // throw, never break state invariants, and never produce forbidden wording.
 import { describe, expect, it } from 'vitest';
-import { SessionState, createSession, dispatch, startSession, type Language } from '@shared/engine';
+import { SessionState, buildDraft, createSession, dispatch, draftToShortText, startSession, type Language } from '@shared/engine';
 import { DONT_KNOW, evaluateAll, extraAnswers, matchDetailed, nextField, parseSavedAnswers, questionFor, type Answers } from '@shared/eligibility';
 import { explainScheme, explanationSpeech } from '@shared/eligibility/explain';
 
@@ -42,6 +42,11 @@ describe.each([1, 2, 3, 4, 5])('stress, seed %i', (seed) => {
       }
       for (const f of FORBIDDEN) expect(res.response.text, `"${text}"`).not.toMatch(f);
       expect(JSON.stringify(state)).not.toMatch(/1234\s?5678|4321/); // never store Aadhaar/OTP digits
+      if (state.stage === 'complete') {
+        const short = draftToShortText(buildDraft(state, now), lang);
+        for (const f of FORBIDDEN) expect(short).not.toMatch(f);
+        expect(short).not.toMatch(/\d{4}\s?\d{4}\s?\d{4}/);
+      }
       if (state.stage === 'complete' || r() < 0.01) { ({ state } = startSession(createSession({ sessionId: `fuzz${seed}-${i}`, language: lang, mode: 'nokey', now }))); seen = new Set(); maxN = 0; }
     }
   });

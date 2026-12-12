@@ -129,3 +129,13 @@ export function explanationSpeech(name: string, e: Explanation, lang: Lang): str
   parts.push(`${hi ? 'आवेदन कैसे करें' : 'How to apply'}: ${end(e.howToApply)}`);
   return parts.join(' ');
 }
+
+/** Shareable results (spec 016 AC-13): names only, grouped; never says "eligible". */
+export function resultsShareText(results: SchemeResult[], lang: Lang): string {
+  const L = lang === 'hi'
+    ? { title: '*योजनाएँ जो शायद मिल सकती हैं*', likely: 'संभावना अच्छी', possibly: 'शायद, कुछ बातें पक्की करनी हैं', note: 'यह गारंटी नहीं है। आवेदन से पहले आधिकारिक साइट पर शर्तें ज़रूर देखें।', by: '— हक़साथी से बना' }
+    : { title: '*Schemes you may get*', likely: 'Likely', possibly: 'Possibly, a few things to confirm', note: 'This is not a guarantee. Check the conditions on the official site before applying.', by: '— Made with HaqSaathi' };
+  const names = (o: SchemeResult['outcome']) => results.filter((r) => r.outcome === o).map((r) => r.scheme.name[lang]);
+  const likely = names('likely'); const possibly = names('possibly');
+  return [L.title, ...(likely.length ? [`✓ ${L.likely}: ${likely.join(', ')}`] : []), ...(possibly.length ? [`? ${L.possibly}: ${possibly.join(', ')}`] : []), L.note, L.by].join('\n');
+}
