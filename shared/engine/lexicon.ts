@@ -9,13 +9,13 @@ const rel = (relation: Relation, singular: string[], plural: string[] = []) => {
   singular.forEach((w) => RELATION_TOKENS.set(normaliseText(w), { relation, plural: false }));
   plural.forEach((w) => RELATION_TOKENS.set(normaliseText(w), { relation, plural: true }));
 };
-rel('wife', ['patni', 'biwi', 'bibi', 'wife', 'gharwali', 'mehraru', 'पत्नी', 'बीवी', 'बीबी', 'घरवाली', 'मेहरारू', 'जोरू', 'dulhan', 'दुल्हन']);
-rel('husband', ['pati', 'husband', 'gharwala', 'पति', 'घरवाला']);
-rel('son', ['beta', 'betaa', 'son', 'ladka', 'बेटा', 'लड़का', 'बबुआ'], ['bete', 'sons', 'ladke', 'बेटे', 'लड़के']);
-rel('daughter', ['beti', 'daughter', 'ladki', 'बेटी', 'लड़की', 'बिटिया', 'bitiya'], ['betiyan', 'betiya', 'daughters', 'ladkiyan', 'बेटियां', 'बेटियाँ', 'लड़कियां']);
-rel('child', ['bachcha', 'baccha', 'bachha', 'bacha', 'bachchi', 'bacchi', 'child', 'kid', 'baby', 'बच्चा', 'बच्ची', 'बच्चा'], ['bachche', 'bacche', 'bachhe', 'bache', 'bachchon', 'children', 'kids', 'बच्चे', 'बच्चों']);
-rel('mother', ['maa', 'mummy', 'mata', 'mataji', 'amma', 'mother', 'mom', 'माँ', 'मां', 'माता', 'मम्मी', 'अम्मा', 'माई']);
-rel('father', ['papa', 'pita', 'pitaji', 'babuji', 'bauji', 'father', 'dad', 'पिता', 'पिताजी', 'पापा', 'बाबूजी', 'बाउजी']);
+rel('wife', ['patni', 'biwi', 'bibi', 'wife', 'gharwali', 'mehraru', 'पत्नी', 'बीवी', 'बीबी', 'घरवाली', 'मेहरारू', 'जोरू', 'dulhan', 'दुल्हन', 'वाइफ']);
+rel('husband', ['pati', 'husband', 'gharwala', 'पति', 'घरवाला', 'हस्बैंड', 'हसबैंड']);
+rel('son', ['beta', 'betaa', 'son', 'ladka', 'बेटा', 'लड़का', 'बबुआ', 'सन'], ['bete', 'sons', 'ladke', 'बेटे', 'लड़के']);
+rel('daughter', ['beti', 'daughter', 'ladki', 'बेटी', 'लड़की', 'बिटिया', 'bitiya', 'डॉटर', 'डाटर'], ['betiyan', 'betiya', 'daughters', 'ladkiyan', 'बेटियां', 'बेटियाँ', 'लड़कियां']);
+rel('child', ['bachcha', 'baccha', 'bachha', 'bacha', 'bachchi', 'bacchi', 'child', 'kid', 'baby', 'बच्चा', 'बच्ची', 'किड', 'चाइल्ड', 'बेबी'], ['bachche', 'bacche', 'bachhe', 'bache', 'bachchon', 'children', 'kids', 'किड्स', 'चिल्ड्रन', 'बच्चे', 'बच्चों']);
+rel('mother', ['maa', 'mummy', 'mata', 'mataji', 'amma', 'mother', 'mom', 'माँ', 'मां', 'माता', 'मम्मी', 'अम्मा', 'माई', 'मदर', 'मॉम', 'मम्मा']);
+rel('father', ['papa', 'pita', 'pitaji', 'babuji', 'bauji', 'father', 'dad', 'पिता', 'पिताजी', 'पापा', 'बाबूजी', 'बाउजी', 'फादर', 'डैड']);
 rel('brother', ['bhai', 'bhaiya', 'brother', 'भाई', 'भैया']);
 rel('sister', ['behan', 'bahan', 'didi', 'sister', 'बहन', 'दीदी']);
 rel('daughter_in_law', ['bahu', 'बहू', 'putohu', 'पुतोहू']);
@@ -31,7 +31,7 @@ rel('grandmother', ['dadi', 'nani', 'दादी', 'नानी']);
 export const PEOPLE_NOUNS = lex(['log', 'logon', 'sadasya', 'member', 'members', 'jan', 'जन', 'लोग', 'लोगों', 'सदस्य', 'vyakti', 'व्यक्ति', 'people', 'persons']);
 export const COUNTABLE_NEXT = new Set<string>([...RELATION_TOKENS.keys(), ...PEOPLE_NOUNS]);
 
-export const AGE_WORDS = lex(['umar', 'umr', 'umra', 'age', 'saal', 'sal', 'years', 'year', 'yrs', 'varsh', 'baras', 'उम्र', 'उमर', 'साल', 'वर्ष', 'बरस']);
+export const AGE_WORDS = lex(['umar', 'umr', 'umra', 'age', 'saal', 'sal', 'years', 'year', 'yrs', 'varsh', 'baras', 'उम्र', 'उमर', 'साल', 'वर्ष', 'बरस', 'एज', 'ईयर', 'ईयर्स', 'इयर्स', 'इयर']);
 /** "उनकी उम्र 25 है": refers to the member discussed just before the current question. */
 /** Subject pronouns with a gender (spec 015 AC-5): "she is 32" → the last-mentioned woman. */
 export const FEMALE_PRONOUNS = lex(['she', 'her', 'uski', 'उसकी']);
@@ -40,7 +40,7 @@ export const SUBJECT_PRONOUNS = lex(['she', 'he', 'wo', 'vo', 'woh', 'voh', 've'
 export const PRONOUNS = lex(['she', 'he', 'him', 'wo', 'vo', 'woh', 'voh', 'वो', 'वह', 'unki', 'unka', 'unke', 'uski', 'uska', 'uske', 'inki', 'inka', 'inke', 'उनकी', 'उनका', 'उनके', 'उसकी', 'उसका', 'उसके', 'इनकी', 'इनका', 'इनके', 'their', 'his', 'her']);
 /** "mera naam kya hai?" asks what we recorded; these words are never a name or an answer. */
 export const QUESTION_WORDS = lex(['kya', 'kyaa', 'क्या', 'what', 'whats', "what's", 'konsa', 'kaunsa', 'कौनसा', 'कौन']);
-export const NAME_WORDS = lex(['naam', 'nam', 'name', 'नाम']);
+export const NAME_WORDS = lex(['naam', 'nam', 'name', 'नाम', 'नेम']);
 /** "Go back" / "before that": reopen the previous question. */
 export const BACK_PHRASES = ['before that', 'go back', 'previous question', 'last question', 'pichla', 'pichhla', 'pichla sawal', 'peeche', 'piche', 'pehle wala', 'pichhe', 'पिछला', 'पिछले', 'पीछे', 'undo'].map(normaliseText);
 /** Words that name an answer the user wants to correct ("district galat hai"). */
@@ -57,8 +57,8 @@ export const OTHER_BEFORE = lex(['kisi', 'koi', 'किसी', 'कोई']);
 export const FIX_WORDS = lex(['wrong', 'incorrect', 'mistake', 'galat', 'galti', 'गलत', 'गलती', 'change', 'badlo', 'badal', 'बदलो', 'बदल', 'sudhar', 'सुधार', 'fix']);
 
 // ---- yes / no / unsure ----
-export const AFFIRM = lex(['haan', 'han', 'ha', 'haa', 'haanji', 'yes', 'yeah', 'yep', 'y', 'sahi', 'theek', 'thik', 'ok', 'okay', 'bilkul', 'correct', 'right', 'hai', 'hain', 'h', 'हां', 'हाँ', 'हा', 'जी', 'ji', 'सही', 'ठीक', 'बिल्कुल', 'है', 'हैं', 'hmm', 'achha', 'accha', 'अच्छा']);
-export const NEGATE = lex(['nahi', 'nahin', 'nai', 'nhi', 'na', 'no', 'nope', 'not', 'galat', 'wrong', 'नहीं', 'नही', 'ना', 'गलत', 'mat', 'मत']);
+export const AFFIRM = lex(['haan', 'han', 'ha', 'haa', 'haanji', 'yes', 'yeah', 'yep', 'y', 'sahi', 'theek', 'thik', 'ok', 'okay', 'bilkul', 'correct', 'right', 'hai', 'hain', 'h', 'हां', 'हाँ', 'हा', 'जी', 'ji', 'सही', 'ठीक', 'बिल्कुल', 'है', 'हैं', 'hmm', 'achha', 'accha', 'अच्छा', 'यस', 'येस', 'ओके', 'राइट', 'करेक्ट']);
+export const NEGATE = lex(['nahi', 'nahin', 'nai', 'nhi', 'na', 'no', 'nope', 'not', 'galat', 'wrong', 'नहीं', 'नही', 'ना', 'गलत', 'mat', 'मत', 'नो', 'नॉट', 'रॉन्ग']);
 export const UNSURE_PHRASES = ['pata nahi', 'pata nahin', 'pta nahi', 'maloom nahi', 'malum nahi', 'nahi pata', 'nahi maloom', 'not sure', 'dont know', 'don t know', 'do not know', 'shayad', 'पता नहीं', 'नहीं पता', 'मालूम नहीं', 'शायद', 'yaad nahi', 'याद नहीं', 'skip', 'chhodo', 'छोड़ो'].map(normaliseText);
 export const ALL_WORDS = lex(['sab', 'sabhi', 'sare', 'saare', 'all', 'everything', 'सब', 'सभी', 'सारे']);
 
@@ -67,17 +67,17 @@ export const ADD_WORDS = lex(['aur', 'bhi', 'add', 'jodo', 'jod', 'judwana', 'jo
 export const REMOVE_WORDS = lex(['hata', 'hatao', 'hatado', 'remove', 'delete', 'nikalo', 'nikal', 'हटा', 'हटाओ', 'हटा दो', 'निकालो', 'hataiye', 'हटाइए']);
 
 // ---- area ----
-export const RURAL = lex(['gaon', 'gaanv', 'gav', 'gaav', 'gramin', 'grameen', 'rural', 'village', 'dehat', 'गांव', 'गाँव', 'ग्रामीण', 'देहात', 'panchayat', 'पंचायत']);
-export const URBAN = lex(['shahar', 'sahar', 'shehar', 'shahri', 'urban', 'city', 'town', 'nagar', 'शहर', 'शहरी', 'नगर', 'ward', 'वार्ड', 'kasba', 'कस्बा']);
+export const RURAL = lex(['gaon', 'gaanv', 'gav', 'gaav', 'gramin', 'grameen', 'rural', 'village', 'dehat', 'गांव', 'गाँव', 'ग्रामीण', 'देहात', 'panchayat', 'पंचायत', 'विलेज', 'रूरल']);
+export const URBAN = lex(['shahar', 'sahar', 'shehar', 'shahri', 'urban', 'city', 'town', 'nagar', 'शहर', 'शहरी', 'नगर', 'ward', 'वार्ड', 'kasba', 'कस्बा', 'सिटी', 'टाउन', 'अर्बन']);
 
 // ---- category ----
 export const CATEGORY_PHRASES: Array<[string, Category]> = [
-  ['anusuchit janjati', 'st'], ['अनुसूचित जनजाति', 'st'], ['janjati', 'st'], ['जनजाति', 'st'], ['adivasi', 'st'], ['आदिवासी', 'st'], ['st', 'st'],
-  ['anusuchit jati', 'sc'], ['अनुसूचित जाति', 'sc'], ['dalit', 'sc'], ['दलित', 'sc'], ['sc', 'sc'], ['harijan', 'sc'],
-  ['ati pichhda', 'bc_ebc'], ['अति पिछड़ा', 'bc_ebc'], ['pichhda', 'bc_ebc'], ['pichda', 'bc_ebc'], ['पिछड़ा', 'bc_ebc'], ['obc', 'bc_ebc'], ['ebc', 'bc_ebc'], ['bc', 'bc_ebc'], ['ओबीसी', 'bc_ebc'], ['backward', 'bc_ebc'],
+  ['anusuchit janjati', 'st'], ['अनुसूचित जनजाति', 'st'], ['janjati', 'st'], ['जनजाति', 'st'], ['adivasi', 'st'], ['आदिवासी', 'st'], ['st', 'st'], ['एसटी', 'st'], ['एस टी', 'st'],
+  ['anusuchit jati', 'sc'], ['अनुसूचित जाति', 'sc'], ['dalit', 'sc'], ['दलित', 'sc'], ['sc', 'sc'], ['harijan', 'sc'], ['एससी', 'sc'], ['एस सी', 'sc'],
+  ['ati pichhda', 'bc_ebc'], ['अति पिछड़ा', 'bc_ebc'], ['pichhda', 'bc_ebc'], ['pichda', 'bc_ebc'], ['पिछड़ा', 'bc_ebc'], ['obc', 'bc_ebc'], ['ebc', 'bc_ebc'], ['bc', 'bc_ebc'], ['ओबीसी', 'bc_ebc'], ['ईबीसी', 'bc_ebc'], ['बीसी', 'bc_ebc'], ['backward', 'bc_ebc'],
   ['general', 'general'], ['samanya', 'general'], ['सामान्य', 'general'], ['जनरल', 'general'], ['gen', 'general'], ['upper caste', 'general'],
 ].map(([p, c]) => [normaliseText(p), c as Category]);
-export const CATEGORY_CUES = lex(['category', 'varg', 'jati', 'shreni', 'caste', 'वर्ग', 'जाति', 'श्रेणी', 'केटेगरी']);
+export const CATEGORY_CUES = lex(['category', 'varg', 'jati', 'shreni', 'caste', 'वर्ग', 'जाति', 'श्रेणी', 'केटेगरी', 'कैटेगरी']);
 
 // ---- documents ----
 export const DOC_PHRASES: Array<[string, string]> = [
