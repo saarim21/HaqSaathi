@@ -69,7 +69,9 @@ export default function App() {
     if (!vv) return;
     const fit = () => {
       document.documentElement.style.setProperty('--app-h', `${vv.height}px`);
-      if (vv.offsetTop > 0) window.scrollTo(0, 0);
+      // Only while typing (keyboard open): on a normal scroll the toolbar/bounce also moves offsetTop, and resetting it fought the user's scroll.
+      const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+      if (typing && vv.offsetTop > 0) window.scrollTo(0, 0);
     };
     fit();
     vv.addEventListener('resize', fit);
