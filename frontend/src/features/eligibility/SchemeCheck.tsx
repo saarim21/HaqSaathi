@@ -60,7 +60,7 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
   if (!q) return <Results lang={lang} say={say} answers={answers} results={results} onBack={back} onRestart={() => setAnswers({})} onPrepareCard={onPrepareCard} />;
 
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 py-5">
+    <div className="flex flex-1 flex-col gap-4 px-4 py-5 md:px-8 md:py-7">
       <p className="text-sm font-semibold text-ink-muted">{fill(t.questionN, { n: askedCount(answers) + 1 })}</p>
       <h2 className="font-serif text-2xl font-medium leading-snug text-ink" aria-live="polite">{q.text[lang]}</h2>
       <Answer key={q.field} q={q} lang={lang} onAnswer={answer} onText={answerText} />
@@ -114,7 +114,7 @@ function Answer({ q, lang, onAnswer, onText }: { q: Question; lang: Language; on
           <button type="submit" className="rounded-xl bg-ink px-5 font-semibold text-cream">{t.ok}</button>
         </form>
       )}
-      <div className={q.options.length > 4 ? 'grid gap-2 sm:grid-cols-2' : 'flex flex-col gap-2'}>
+      <div className={q.options.length > 4 ? 'grid gap-2 sm:grid-cols-2 md:grid-cols-3' : 'grid gap-2 md:grid-flow-col md:auto-cols-fr'}>
         {q.options.map((o) => <button key={o.value} onClick={() => onAnswer(o.value)} className={btn}>{o.label[lang]}</button>)}
       </div>
     </div>
@@ -130,7 +130,7 @@ function Results({ lang, say, answers, results, onBack, onRestart, onPrepareCard
   const [open, setOpen] = useState<SchemeResult | null>(null);
   const card = (r: SchemeResult) => <ResultCard key={r.scheme.id} lang={lang} r={r} onOpen={() => setOpen(r)} />;
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 py-5">
+    <div className="flex flex-1 flex-col gap-4 px-4 py-5 md:px-8 md:py-7">
       <h2 className="font-serif text-2xl font-medium text-ink">{t.schemesTitle}</h2>
       {!stateCovered(answers) && (
         <p className="rounded-lg bg-saffron-100 px-3 py-2 text-sm text-saffron-700">
@@ -138,15 +138,15 @@ function Results({ lang, say, answers, results, onBack, onRestart, onPrepareCard
         </p>
       )}
       {(['likely', 'possibly'] as const).map((o) => list(o).length > 0 && (
-        <section key={o} className="flex flex-col gap-2">
-          <h3 className={`text-sm font-semibold ${o === 'likely' ? 'text-brand-700' : 'text-saffron-700'}`}>{o === 'likely' ? t.likely : t.possibly} ({list(o).length})</h3>
+        <section key={o} className="grid gap-2 md:grid-cols-2">
+          <h3 className={`text-sm font-semibold md:col-span-2 ${o === 'likely' ? 'text-brand-700' : 'text-saffron-700'}`}>{o === 'likely' ? t.likely : t.possibly} ({list(o).length})</h3>
           {list(o).map(card)}
         </section>
       ))}
       {unlikely.length > 0 && (
         <details className="flex flex-col gap-2">
           <summary className="cursor-pointer py-2 text-sm font-semibold text-ink-muted">{t.unlikely} ({unlikely.length})</summary>
-          <div className="mt-2 flex flex-col gap-2">{unlikely.map(card)}</div>
+          <div className="mt-2 grid gap-2 md:grid-cols-2">{unlikely.map(card)}</div>
         </details>
       )}
       {showCard && <button onClick={onPrepareCard} className="rounded-2xl border border-ink bg-lilac py-3.5 font-semibold text-ink">{t.prepareCard} →</button>}

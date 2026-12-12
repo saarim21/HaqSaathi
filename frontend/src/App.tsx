@@ -168,8 +168,10 @@ export default function App() {
 
   if (screen === 'schemes') {
     return (
-      <div className="h-app mx-auto flex max-w-md flex-col">
-        <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5">
+      // Phone: full-height column. Desktop: one landscape glass panel centred on the page instead of a narrow strip.
+      <div className="h-app md:grid md:place-items-center md:p-8">
+      <div className="mx-auto flex h-full max-w-md flex-col md:h-auto md:max-h-full md:w-full md:max-w-4xl md:overflow-hidden md:rounded-3xl md:border md:border-sand-400 md:bg-paper/60 md:shadow-2xl md:backdrop-blur-xl">
+        <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 md:bg-transparent md:px-6 md:py-3">
           <div className="flex items-center gap-2">
             {homeButton}
             <div className="flex-1" />
@@ -184,6 +186,7 @@ export default function App() {
             live={liveAvailable} say={(x, l) => void say(x, l)} voiceRef={schemeVoiceRef}
             onPrepareCard={() => { stopSpeaking(); confirmNew(liveAvailable ? 'live' : 'nokey'); }} />
         </main>
+      </div>
       </div>
     );
   }
