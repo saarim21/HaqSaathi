@@ -78,8 +78,10 @@ describe('Saathi answers', () => {
   it('outside Bihar (Bangalore) never guesses a Bihar district', () => {
     const blr = { lat: 13.07, lng: 77.73 };
     const vv = answerQuestion('nearest hospital', { lang: 'en', scheme: 'vayvandana', coords: blr });
-    expect(vv.text).toMatch(/outside Bihar/);
-    expect(vv.text).not.toMatch(/probably in/);
+    expect(vv.text).toMatch(/near Bengaluru, Karnataka/);
+    expect(vv.text).not.toMatch(/probably in|Kaimur/);
+    expect(vv.actions.some((x) => x.type === 'open_url' && x.label.includes('Karnataka'))).toBe(true);
+    expect(answerQuestion('main bangalore mein hoon, paas ka aspatal', { lang: 'hi' }).text).toContain('बेंगलुरु');
     expect(vv.actions.some((x) => x.type === 'open_maps' && x.query.includes('13.070,77.730'))).toBe(true);
     const r = answerQuestion('paas ka office', { lang: 'hi', scheme: 'ration', coords: blr });
     expect(r.text).toContain('बिहार से बाहर');
