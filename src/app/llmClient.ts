@@ -1,5 +1,5 @@
 // Calls the optional /api/extract proxy. Any failure → null, and the turn runs on rules alone.
-import type { LlmRequest } from '../engine';
+import type { LlmRequest } from '@shared/engine';
 
 export type LlmReply = { proposals: unknown[]; side: unknown };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { EngineResponse, Language } from '../engine';
+import type { EngineResponse, Language } from '@shared/engine';
 import type { Message } from '../app/useSession';
 import { UI } from '../app/ui';
 import { FactChips } from '../components/ui';

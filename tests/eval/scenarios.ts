@@ -1,5 +1,5 @@
-import type { Language, Member, SessionState } from '../../src/engine';
-import type { EngineResponse } from '../../src/engine';
+import type { Language, Member, SessionState } from '@shared/engine';
+import type { EngineResponse } from '@shared/engine';
 import { DEMO_SCRIPT } from '../../src/demo/script';
 
 export type Expect = {

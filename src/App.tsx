@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { InputSource, Language, Mode } from './engine';
+import type { InputSource, Language, Mode } from '@shared/engine';
 import { useSession } from './app/useSession';
 import { useConfig } from './app/useConfig';
 import { UI } from './app/ui';

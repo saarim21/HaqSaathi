@@ -1,5 +1,5 @@
-import { documentSummary, type SessionState } from '../engine';
-import { DOCUMENTS } from '../kb';
+import { documentSummary, type SessionState } from '@shared/engine';
+import { DOCUMENTS } from '@shared/kb';
 import { UI } from '../app/ui';
 import { Card, StatusChip } from '../components/ui';
 

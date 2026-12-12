@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProposals } from './llmClient';
-import { createSession, dispatch, llmRequest, needsLlm, startSession, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '../engine';
+import { createSession, dispatch, llmRequest, needsLlm, startSession, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
 
 export type Message = { id: string; role: 'user' | 'bot'; text: string; source?: InputSource; facts?: string[]; simulated?: boolean; label?: string };
 

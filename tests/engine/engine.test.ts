@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { converse } from '../helpers/run';
-import { normaliseText, findNumbers } from '../../src/engine/normalise';
-import { createSession, calcEntitlement, buildDraft } from '../../src/engine';
-import { applyAction } from '../../src/engine/reducer';
-import { COUNTABLE_NEXT } from '../../src/engine/lexicon';
-import { tokenize } from '../../src/engine/normalise';
+import { normaliseText, findNumbers } from '@shared/engine/normalise';
+import { createSession, calcEntitlement, buildDraft } from '@shared/engine';
+import { applyAction } from '@shared/engine/reducer';
+import { COUNTABLE_NEXT } from '@shared/engine/lexicon';
+import { tokenize } from '@shared/engine/normalise';
 
 const P0 = ['mujhe naya ration card banwana hai', 'Gaya', 'gaon', '4 log', 'patni aur do bachche', 'Ramesh Kumar', '38', 'Sunita', '34', 'Aman', '10', 'Pooja', '7', 'nahi', 'obc', 'sab hai', 'haan'];
 

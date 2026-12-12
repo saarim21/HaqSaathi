@@ -1,4 +1,4 @@
-import { createSession, dispatch, startSession, type Language, type SessionState, type EngineResponse } from '../../src/engine';
+import { createSession, dispatch, startSession, type Language, type SessionState, type EngineResponse } from '@shared/engine';
 
 export function converse(turns: string[], language: Language = 'hi') {
   let now = 1_700_000_000_000;

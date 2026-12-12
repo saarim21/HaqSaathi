@@ -1,4 +1,4 @@
-import type { Language } from '../engine';
+import type { Language } from '@shared/engine';
 import { UI } from '../app/ui';
 import type { ServerConfig } from '../app/useConfig';
 import { Card } from '../components/ui';

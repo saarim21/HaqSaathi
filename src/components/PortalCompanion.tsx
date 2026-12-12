@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Draft, Language } from '../engine';
+import type { Draft, Language } from '@shared/engine';
 import { UI } from '../app/ui';
 import { StatusChip } from './ui';
 

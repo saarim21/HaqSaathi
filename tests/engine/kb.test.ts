@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DISTRICTS, DOCUMENTS, NEW_RATION_CARD, ADD_MEMBER_FACTS, SOURCES, sourceById } from '../../src/kb';
+import { DISTRICTS, DOCUMENTS, NEW_RATION_CARD, ADD_MEMBER_FACTS, SOURCES, sourceById } from '@shared/kb';
 
 describe('knowledge base', () => {
   it('has 38 unique districts', () => {

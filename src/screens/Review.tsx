@@ -1,4 +1,4 @@
-import { buildDraft, type SessionState } from '../engine';
+import { buildDraft, type SessionState } from '@shared/engine';
 import { UI } from '../app/ui';
 import { Card } from '../components/ui';
 

@@ -2,7 +2,7 @@ import { afterAll, describe, it, expect } from 'vitest';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { converse } from '../helpers/run';
 import { SCENARIOS, type Expect } from './scenarios';
-import type { EngineResponse, SessionState } from '../../src/engine';
+import type { EngineResponse, SessionState } from '@shared/engine';
 
 type Result = { id: string; title: string; area: string; status: 'pass' | 'fail' | 'not run'; detail: string };
 const results: Result[] = [];

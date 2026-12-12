@@ -1,5 +1,5 @@
-import { factById, sourceById } from '../kb';
-import type { Language, Mode } from '../engine';
+import { factById, sourceById } from '@shared/kb';
+import type { Language, Mode } from '@shared/engine';
 import { UI } from '../app/ui';
 
 export function ModeBadge({ mode, lang }: { mode: Mode; lang: Language }) {

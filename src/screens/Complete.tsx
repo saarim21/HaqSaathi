@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buildDraft, draftToText, type SessionState } from '../engine';
+import { buildDraft, draftToText, type SessionState } from '@shared/engine';
 import { UI } from '../app/ui';
 import { Card, StatusChip } from '../components/ui';
 import { OpenPortalButton, PortalCompanion } from '../components/PortalCompanion';
