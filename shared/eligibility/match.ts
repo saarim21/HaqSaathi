@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { EligibilityField } from '../kb/schema';
 import { findNumbers, normaliseText, tokenize } from '../engine/normalise';
+import { isRefusal } from '../engine/extract';
 import { AFFIRM, AGE_WORDS, CATEGORY_PHRASES, NEGATE, UNSURE_PHRASES } from '../engine/lexicon';
 import { cleanUtterance } from '../engine/utterance';
 import { STATES } from './states';
@@ -164,6 +165,7 @@ const CHOICE: Partial<Record<EligibilityField, Groups>> = {
 
 /** Full match result: value, don't know, "did you mean X or Y", a command, or nothing. */
 export function matchDetailed(field: EligibilityField, input: string): MatchResult {
+  if (isRefusal(input)) return { kind: 'unsure' }; // before cleanup, see extractRules
   const c = cleanUtterance(input);
   const t = c.text;
   if (!t) return { kind: 'none' };

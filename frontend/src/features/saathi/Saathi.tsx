@@ -91,9 +91,9 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     <>
       <div className={`fixed z-30 print:hidden ${position}`}>
         <button onClick={() => { setOpen(true); setMood('happy'); }} aria-label={t.saathi.open} title={t.saathi.open}
-          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
           {!open && (
-            <span className="saathi-bubble relative mt-1 whitespace-nowrap rounded-2xl rounded-br-sm border border-sand-400 bg-paper px-3 py-1.5 text-xs font-semibold text-ink shadow-lg">
+            <span className="saathi-bubble relative max-w-[9rem] rounded-2xl rounded-br-sm text-right border border-sand-400 bg-paper px-3 py-1.5 text-xs font-semibold text-ink shadow-lg">
               {t.saathi.bubble}
             </span>
           )}

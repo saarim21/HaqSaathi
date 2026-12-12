@@ -217,6 +217,12 @@ export const SCENARIOS: Scenario[] = [
   { id: 'S72', area: 'side-question', title: 'Privacy warning stays in the chat (not handed off)',
     turns: [...FAMILY4, 'OTP kya batana hai'],
     expect: { check: (_s, r) => r.at(-1)?.askSaathi ? 'privacy handed off' : null } },
+  { id: 'S73', area: 'fallback', title: 'Refusal at name prompt skips, never saves "Answer"', turns: [...FAMILY4, 'I prefer not to answer'],
+    expect: { members: [{ name: '' }], pending: 'member_age:m1' } },
+  { id: 'S74', area: 'fallback', title: 'Hindi refusal ("नाम नहीं बताना") skips the name', turns: [...FAMILY4, 'मुझे अपना नाम नहीं बताना'],
+    expect: { members: [{ name: '' }], pending: 'member_age:m1' } },
+  { id: 'S75', area: 'fallback', title: 'Roman refusal at age ("mat poocho") marks age unknown, no number guessed', turns: [...FAMILY4, 'Ramesh', 'umar mat poocho'],
+    expect: { pending: 'member_name:m2' } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },

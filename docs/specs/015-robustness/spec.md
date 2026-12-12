@@ -25,6 +25,7 @@ Mentors will use the app themselves, off-script, with real speech. Every messy-s
 - AC-10 Two options said with no correction → "Did you mean X or Y?", nothing is recorded.
 - AC-11 Voice commands: back, repeat, skip, start over (Hindi and English).
 - AC-12 One sentence can answer several questions ("I'm a 45 year old widow from Bihar"), using strong signals only; the app reads back what it took.
+- AC-13a A refusal ("I prefer not to answer", "नहीं बताना", "mat poocho") is checked before any field extraction and skips the current field like "pata nahi"; it is never parsed as data (no name "Answer"). Same in the scheme check.
 - AC-13 Answers survive a page refresh (sessionStorage, validated on load).
 
 ### Speech capture

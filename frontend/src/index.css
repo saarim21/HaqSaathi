@@ -144,3 +144,8 @@ html[data-easy="1"] { font-size: 115%; }
 .saathi-bubble { animation: saathi-pop 0.3s steps(3) both; }
 @keyframes saathi-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .saathi-bubble { animation: none; } }
+/* Below xl the chat card fills the width: shrink Saathi and drop the bubble so neither covers the mic or chips. */
+@media (max-width: 1279px) {
+  .saathi-compact .saathi-bubble { display: none; }
+  .saathi-compact svg { width: 56px !important; height: 56px !important; }
+}
