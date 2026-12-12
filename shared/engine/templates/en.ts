@@ -79,6 +79,7 @@ export const en: Strings = {
   easy: { yesNo: 'Just say yes or no.', number: 'Just say a number, like four.', area: 'Say village or town.', name: 'Say the name slowly.' },
   next: { intro: 'What to do next:', missing: (list: string) => `Still to arrange: ${list}.`, allReady: 'You said all your documents are ready.' },
   offTopic: "I can only help with preparing a ration card application, so I can't answer that. Let's continue.",
+  askSaathi: "I've passed this question to Saathi; the answer is in the Saathi panel. Let's carry on with the form.",
   abuse: "I understand this can be frustrating. I'm here to help — let's try again.",
   help: 'You can answer by speaking, typing or tapping a button. To fix a mistake, say e.g. "not Gaya, Patna".',
   resume: "Let's continue.",

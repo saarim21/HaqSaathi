@@ -46,6 +46,12 @@ export type District = z.infer<typeof District>;
 export const Fact = z.object({ id: z.string(), text: Bilingual, verification: Verification });
 export type Fact = z.infer<typeof Fact>;
 
+/** One Saathi answer fact (spec 017): which scheme and topic it answers, plus an optional official link. */
+export const FaqScheme = z.enum(['ration', 'vayvandana']);
+export type FaqScheme = z.infer<typeof FaqScheme>;
+export const FaqFact = Fact.extend({ scheme: FaqScheme, topic: z.string(), url: z.string().url().optional() });
+export type FaqFact = z.infer<typeof FaqFact>;
+
 /** What one portal screen asks for (shown in the portal companion). */
 export const PortalStepGuide = z.object({
   id: z.string(),

@@ -7,6 +7,7 @@ import { extractRules, type Extraction } from './extract';
 import { cleanUtterance } from './utterance';
 import { normaliseText } from './normalise';
 import { nextQuestion, stageFor } from './planner';
+import { detectIntent, detectScheme } from '../assistant/intents';
 import { ackText, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
@@ -26,6 +27,8 @@ export type TurnContext = { now: number; /** Live mode: LLM proposals, validated
 
 export type EngineResponse = {
   text: string;
+  /** Spec 017: a factual question the chat hands to Saathi (the UI opens Saathi with it). */
+  askSaathi?: string;
   questionId: string | null;
   options: Option[];
   /** KB fact ids referenced (UI shows them with verification chips). */
@@ -66,6 +69,9 @@ export function startSession(state: SessionState): { state: SessionState; respon
   return { state: s, response: { text: `${S.welcome} ${qt.text}`, questionId: q, options: qt.options, facts: qt.facts, stage: s.stage, understood: true, attempts: 0 } };
 }
 
+/** Side topics that are factual questions: answered by Saathi, not the chat (spec 017 AC-9). */
+const HANDOFF: SideTopic[] = ['time', 'where', 'entitlement', 'documents', 'helpline', 'phh', 'annexure', 'antyodaya', 'head'];
+
 export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext): TurnResult {
   let s: SessionState = { ...state, turn: state.turn + 1, updatedAt: ctx.now };
   const prevQ = state.pending?.questionId ?? null;
@@ -74,6 +80,10 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const { actions, conflicts } = mergeProposals(ex.actions, ctx.proposals);
   const llmSide = SideTopic.safeParse(ctx.side);
   const side = ex.side ?? (llmSide.success && llmSide.data !== 'repeat' ? llmSide.data : null);
+  // Spec 017: the chat only collects and guides; factual questions go to Saathi.
+  const handoff = (!!side && HANDOFF.includes(side))
+    || (!side && actions.length === 0 && !ex.greeting && !ex.affirm && !ex.deny && !ex.unsure && detectIntent(input.text) !== null
+      && (!ex.otherService || detectScheme(input.text) === 'vayvandana'));
 
   // "Correcting" a name to what is already recorded means speech recognition keeps mishearing it:
   // say so and offer typing, instead of claiming a change (spec 015 AC-24).
@@ -111,7 +121,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
     parts.push(S.addMemberIntro, factById('add_member_route').text[s.language], factById('add_member_other_card').text[s.language]);
     facts.add('add_member_route'); facts.add('add_member_other_card');
   }
-  if (ex.otherService) parts.push(S.otherService);
+  if (ex.otherService && !handoff) parts.push(S.otherService);
   if (s.workflow !== prevWorkflow && s.workflow === 'new_ration_card') parts.push(S.ackNewCard);
   if (ex.notes.includes('add_member_declined')) parts.push(S.addMemberDeclined);
 
@@ -119,7 +129,8 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   if (same && sameName) parts.push(S.sameName(sameName, relationLabel(same.relation, s.language)));
   if (ack) parts.push(ack);
 
-  if (side && side !== 'repeat') {
+  if (handoff) parts.push(S.askSaathi);
+  else if (side && side !== 'repeat') {
     const ans = sideAnswer(side, s);
     parts.push(ans.text);
     ans.facts.forEach((f) => facts.add(f));
@@ -133,7 +144,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const reviewDenied = prevQ === 'review' && ex.deny && applied.length === 0;
   if (reviewDenied) parts.push(S.reviewDenied);
 
-  const understood = applied.length > 0 || !!side || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more');
+  const understood = applied.length > 0 || !!side || handoff || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more');
   const prevAttempts = state.pending?.attempts ?? 0;
   const attempts = !understood && q === prevQ ? prevAttempts + 1 : 0;
   const saidWhy = districtMissing;
@@ -158,7 +169,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   s = { ...s, history, pending: q ? { questionId: q, askedAtTurn: s.turn, attempts } : null, stage: stageFor(q) };
   return {
     state: s,
-    response: { text: parts.join(' '), questionId: q, options, facts: [...facts], stage: s.stage, understood, attempts },
+    response: { text: parts.join(' '), questionId: q, options, facts: [...facts], stage: s.stage, understood, attempts, ...(handoff ? { askSaathi: input.text } : {}) },
     extraction: ex,
     rejected,
   };

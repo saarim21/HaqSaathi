@@ -1,6 +1,12 @@
 import { Source } from './schema';
 
 export const SOURCES = Source.array().parse([
+  // Saathi Q&A (spec 017). Opened in a browser on 2026-12-12 unless noted.
+  { id: 'rtps_appeal', title: 'Bihar RTPS Appeal portal (first / second appeal, auto appeal, status)', url: 'https://rtpsappeal.bihar.gov.in', kind: 'official', checked: '2026-12-12' },
+  { id: 'nha_beneficiary', title: 'NHA beneficiary portal: Ayushman / Vay Vandana card, status, hospital search, 14555', url: 'https://beneficiary.nha.gov.in/', kind: 'official', checked: '2026-12-12' },
+  { id: 'bihar_serviceplus_manual', title: 'Bihar ServicePlus officer manual (RTPS counter / CFC, CSC) — not opened, seen in search', url: 'https://serviceonline.bihar.gov.in/resources/homePage/10/Document/Bihar_Officer_User_Manual.pdf', kind: 'official', checked: '2026-12-12' },
+  { id: 'rcms_status', title: 'RCMS Bihar: ration card application status page (did not load during check)', url: 'https://rcms.bihar.gov.in/RCIssueSystem/AwedanStatus.aspx', kind: 'official', checked: '2026-12-12' },
+  { id: 'osm_district_hq', title: 'Approximate district headquarters coordinates (general geographic data)', url: 'https://en.wikipedia.org/wiki/List_of_districts_of_Bihar', kind: 'secondary', checked: '2026-12-12' },
   { id: 'rc_manual', title: 'RCMS Bihar: User Manual (new ration card)', url: 'https://rconline.bihar.gov.in/Content/UserManual.pdf', kind: 'official', checked: '2026-11-28' },
   { id: 'rc_split_manual', title: 'RCMS Bihar: Split User Manual (login via Meri Pehchaan)', url: 'https://rconline.bihar.gov.in/Content/SplitUserManual.pdf', kind: 'official', checked: '2026-11-28' },
   { id: 'india_services', title: 'services.india.gov.in: Apply for Jan Vitran / ration card, Bihar', url: 'https://services.india.gov.in/service/detail/apply-for-jan-vitran-ann-online-ration-card-bihar', kind: 'official', checked: '2026-11-28' },

@@ -50,10 +50,11 @@ describe('Live AI: the LLM proposes, the engine disposes', () => {
     expect(conflicts).toEqual(['district']);
   });
 
-  it('answers a side question the LLM classified, from the KB only', () => {
+  it('hands a side question the LLM classified to Saathi (spec 017); invalid topics are ignored', () => {
     const s = at(['naya ration card banwana hai']);
-    const r = dispatch(s, { text: 'kitne din lagenge isme', source: 'typed' }, { now: NOW, side: 'time' });
-    expect(r.response.facts).toContain('processing_time');
+    const r = dispatch(s, { text: 'iska samay kitna', source: 'typed' }, { now: NOW, side: 'time' });
+    expect(r.response.askSaathi).toBe('iska samay kitna');
+    expect(r.response.facts).not.toContain('processing_time');
     const bad = dispatch(s, { text: RIDDLE, source: 'typed' }, { now: NOW, side: 'make_up_a_fee' });
     expect(bad.response.understood).toBe(false);
   });
