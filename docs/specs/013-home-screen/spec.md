@@ -17,6 +17,7 @@ A first screen that explains HaqSaathi in three steps and gets the household sta
 - AC-4 Service status (AI, Sarvam, Wispr) is collapsed by default under a "Service status" toggle and shows "Key not set" when a key is unset. Browser voice availability is visible without expanding.
 - AC-5 The disclaimer (unofficial, nothing submitted) and the privacy line are always visible.
 - AC-6 Start, Watch guided demo, Continue (when a session exists) and the theme toggle behave as before.
+- AC-7 The start card offers two choices, in this order: "Check which schemes you may get" (spec 014), then "Prepare a ration card" (Start + guided demo).
 
 ## Constraints
 No government facts on this screen. Mode logic is unchanged (see 011-runtime-config).

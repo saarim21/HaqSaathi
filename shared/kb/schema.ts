@@ -68,3 +68,32 @@ export const ServiceDef = z.object({
   facts: z.array(Fact),
 });
 export type ServiceDef = z.infer<typeof ServiceDef>;
+
+// ---- scheme eligibility (spec 014) ----
+/** Closed list: a rule can only test a field the questionnaire actually asks. */
+export const EligibilityField = z.enum(['rationCard', 'adultWoman', 'hasLpg', 'category', 'pmayg']);
+export type EligibilityField = z.infer<typeof EligibilityField>;
+
+export const Rule = z.object({
+  field: EligibilityField,
+  op: z.enum(['eq', 'in']),
+  value: z.union([z.string(), z.array(z.string()).min(1)]),
+}).strict();
+export type Rule = z.infer<typeof Rule>;
+
+export const SchemeDef = z.object({
+  id: z.string(),
+  name: Bilingual,
+  benefit: Bilingual,
+  applyUrl: z.string().url(),
+  /** All must hold. */
+  requires: z.array(Rule),
+  /** At least one must hold (empty = no such condition). */
+  anyOf: z.array(Rule),
+  /** Shown as "needs X" when no anyOf rule is met, or when criteria are unverified. */
+  extraNeed: Bilingual.optional(),
+  /** None may hold. */
+  excludes: z.array(Rule),
+  verification: Verification.extend({ sourceId: z.string() }),
+}).strict();
+export type SchemeDef = z.infer<typeof SchemeDef>;

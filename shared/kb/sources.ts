@@ -9,6 +9,7 @@ export const SOURCES = Source.array().parse([
   { id: 'nfsa_bihar', title: 'NFSA: Bihar state page (helpline, card counts)', url: 'https://www.nfsa.gov.in/State/BR', kind: 'official', checked: '2026-11-28' },
   { id: 'news_cm_30days', title: 'News report: Bihar CM announcement on ration cards (12 Nov 2026)', url: 'https://www.newkerala.com/news/a/bihar-deliver-pds-rations-doorsteps-people-above-75-893.htm', kind: 'news', checked: '2026-11-28' },
   { id: 'wiki_districts', title: 'Wikipedia: List of districts of Bihar (official site unreachable during check)', url: 'https://en.wikipedia.org/wiki/List_of_districts_of_Bihar', kind: 'secondary', checked: '2026-11-28' },
+  { id: 'pmuy_about', title: 'Pradhan Mantri Ujjwala Yojana: About and eligibility', url: 'https://pmuy.gov.in/about.html', kind: 'official', checked: '2026-12-12' },
   { id: 'fcp_bihar', title: 'Bihar Food & Consumer Protection Department', url: 'https://state.bihar.gov.in/fcp', kind: 'official', checked: '2026-11-28' },
 ]);
 
