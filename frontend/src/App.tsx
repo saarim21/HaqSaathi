@@ -205,8 +205,10 @@ export default function App() {
   const lastBot = [...messages].reverse().find((m) => m.role === 'bot');
 
   return (
-    <div className="h-app mx-auto flex max-w-md flex-col">
-      <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 print:hidden">
+    // Desktop: same centred glass panel as the scheme check; chat keeps a fixed height so the thread can scroll.
+    <div className="h-app md:grid md:place-items-center md:p-8 print:h-auto print:block print:p-0">
+    <div className="mx-auto flex h-full max-w-md flex-col md:max-h-[880px] md:w-full md:max-w-4xl md:overflow-hidden md:rounded-3xl md:border md:border-sand-400 md:bg-paper/60 md:shadow-2xl md:backdrop-blur-xl print:max-h-none print:overflow-visible print:border-0 print:shadow-none">
+      <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 md:bg-transparent md:px-6 md:py-3 print:hidden">
         <div className="flex items-center gap-2">
         {homeButton}
         <div className="flex-1" />
@@ -245,6 +247,7 @@ export default function App() {
           ))}
         </nav>
       )}
+    </div>
     </div>
   );
 }
