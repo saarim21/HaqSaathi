@@ -1,0 +1,18 @@
+// Spec 015 AC-14/AC-15: when listening stops, and which transcripts are tried.
+import { describe, expect, it } from 'vitest';
+import { alternatives, HOLD_MS, SILENCE_MS, silenceDelay } from '@frontend/features/voice/endpointing';
+
+describe('silence before stopping', () => {
+  it.each([
+    ['mere ghar mein 4 log hain', SILENCE_MS], ['mere ghar mein 4 log aur', HOLD_MS], ['umm', HOLD_MS], ['my wife and', HOLD_MS],
+    ['हम चार लोग हैं', SILENCE_MS], ['हम चार लोग और', HOLD_MS], ['matlab', HOLD_MS], ['', SILENCE_MS],
+  ])('"%s" → %i ms', (t, ms) => expect(silenceDelay(t)).toBe(ms));
+});
+
+describe('recognition alternatives', () => {
+  const r = (...ts: string[]) => ts.map((transcript) => ({ transcript }));
+  it('best first, then the last segment swapped for other guesses, no duplicates', () => {
+    expect(alternatives([r('mera naam'), r('seeta hai', 'sita hai', 'seeta hai')])).toEqual(['mera naam seeta hai', 'mera naam sita hai']);
+  });
+  it('empty when nothing final', () => expect(alternatives([])).toEqual([]));
+});

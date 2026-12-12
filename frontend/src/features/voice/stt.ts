@@ -3,7 +3,8 @@ export type STTError = 'permission_denied' | 'network' | 'no_speech' | 'unsuppor
 export type STTHandlers = {
   onStart: () => void;
   onInterim: (text: string) => void;
-  onFinal: (text: string) => void;
+  /** Best transcript, plus the recogniser's alternatives (best first) when it has them. */
+  onFinal: (text: string, alternatives?: string[]) => void;
   onError: (e: STTError) => void;
   onEnd: () => void;
 };

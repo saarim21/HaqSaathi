@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { InputSource, Language, Mode } from '@shared/engine';
+import { bestAlternative, type InputSource, type Language, type Mode } from '@shared/engine';
 import { useSession } from '@frontend/features/conversation/useSession';
 import { useConfig } from '@frontend/features/config/useConfig';
 import { UI } from '@frontend/features/i18n/ui';
@@ -37,7 +37,8 @@ export default function App() {
   const [demoStep, setDemoStep] = useState(0);
   const [demoAuto, setDemoAuto] = useState(false);
   const listenRef = useRef<{ stop: () => void } | null>(null);
-  const schemeVoiceRef = useRef<((text: string) => void) | null>(null);
+  const schemeVoiceRef = useRef<((text: string | string[]) => void) | null>(null);
+  const noSpeechPrompted = useRef(false);
   const voiceSupported = webSpeechSTT.supported();
 
   const lang: Language = screen === 'schemes' ? homeLang : state?.language ?? homeLang;
@@ -77,11 +78,19 @@ export default function App() {
     micDispatch({ type: 'SPOKEN' });
   }, [muted]);
 
+  // Watchdog: "processing" never lasts more than 10 s, whatever went wrong upstream.
+  useEffect(() => {
+    if (mic !== 'processing') return;
+    const id = setTimeout(() => micDispatch({ type: 'RESET' }), 10_000);
+    return () => clearTimeout(id);
+  }, [mic]);
+
   const handleSend = useCallback(async (text: string, source: InputSource, label?: string, display?: string) => {
     if (!muted) primeSpeech(); // must run inside the tap on iPhone
     stopSpeaking();
     const r = await send(text, source, { label, display });
-    if (r) {
+    if (!r) { micDispatch({ type: 'PROCESSED', willSpeak: false }); return; } // never leave the mic stuck in "processing"
+    {
       // Language may have just changed; speak in the response's language.
       const nextLang: Language = /[ऀ-ॿ]/.test(r.text) ? 'hi' : 'en';
       void say(r.text, nextLang);
@@ -101,11 +110,19 @@ export default function App() {
     listenRef.current = webSpeechSTT.listen(lang, {
       onStart: () => micDispatch({ type: 'STARTED' }),
       onInterim: (x) => setInterim(x),
-      onFinal: (x) => { setInterim(''); setSttFailures(0); micDispatch({ type: 'FINAL' }); if (screen === 'schemes') schemeVoiceRef.current?.(x); else handleSend(x, 'voice'); },
-      onError: (e) => { setInterim(''); if (e !== 'aborted') setSttFailures((n) => n + 1); micDispatch({ type: 'ERROR', error: e }); },
+      onFinal: (x, alts) => {
+        setInterim(''); setSttFailures(0); noSpeechPrompted.current = false; micDispatch({ type: 'FINAL' });
+        if (screen === 'schemes') schemeVoiceRef.current?.(alts?.length ? alts : x);
+        else handleSend(alts && alts.length > 1 && state ? bestAlternative(alts, state) : x, 'voice');
+      },
+      onError: (e) => {
+        setInterim(''); if (e !== 'aborted') setSttFailures((n) => n + 1); micDispatch({ type: 'ERROR', error: e });
+        // Heard nothing: say so once (spec 015 AC-17); after that the tap/type banner takes over.
+        if (e === 'no_speech' && !noSpeechPrompted.current) { noSpeechPrompted.current = true; void say(t.noSpeech, lang); }
+      },
       onEnd: () => micDispatch({ type: 'END' }),
     });
-  }, [mic, lang, handleSend, screen]);
+  }, [mic, lang, handleSend, screen, state, say, t]);
 
   const beginSession = (m: Mode) => {
     if (!muted) primeSpeech(); // unlocks speech on iPhone: must run inside the tap

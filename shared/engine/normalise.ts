@@ -9,7 +9,7 @@ export function normaliseText(input: string): string {
   t = t.replace(/[०-९]/g, (c) => String(DEV_DIGITS.indexOf(c)));
   t = t.toLowerCase();
   t = t.replace(/(\d)\s*(saal|sal|years?|yrs?|varsh|साल|वर्ष)/g, '$1 $2');
-  t = t.replace(/[.,!?;:()"'“”‘’।॥\-–—/\\_*#@&+=[\]{}<>|~`]/g, ' ');
+  t = t.replace(/[.,!?;:()"'“”‘’…।॥\-–—/\\_*#@&+=[\]{}<>|~`]/g, ' ');
   return t.replace(/\s+/g, ' ').trim();
 }
 

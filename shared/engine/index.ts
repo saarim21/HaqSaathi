@@ -149,6 +149,14 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
 }
 
 /** Re-render the pending question (after a language switch from the UI, or "repeat"). */
+/** Of the recogniser's guesses, the one the rules understand best (spec 015 AC-15). Ties keep the recogniser's order. */
+export function bestAlternative(alts: string[], state: SessionState): string {
+  const score = (t: string) => { const ex = extractRules(t, state); return ex.actions.length * 2 + (ex.side ? 1 : 0) + (ex.affirm || ex.deny ? 1 : 0); };
+  let best = alts[0] ?? ''; let top = -1;
+  for (const a of alts) { const sc = score(a); if (sc > top) { top = sc; best = a; } }
+  return best;
+}
+
 export function repeatQuestion(state: SessionState): EngineResponse {
   const q = state.pending?.questionId ?? nextQuestion(state);
   const qt = q ? questionText(q, state) : { text: strings(state.language).complete, options: [], facts: [] };

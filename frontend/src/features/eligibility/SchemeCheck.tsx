@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { Language } from '@shared/engine';
+import type { EligibilityField } from '@shared/kb';
 import {
-  DONT_KNOW, askedCount, evaluateAll, matchAnswer, nextField, questionFor, stateByCode, stateCovered,
-  type Answers, type Outcome, type Question, type SchemeResult,
+  DONT_KNOW, askedCount, evaluateAll, extraAnswers, matchDetailed, nextField, parseSavedAnswers, questionFor, stateByCode, stateCovered,
+  type Answers, type MatchResult, type Outcome, type Question, type SchemeResult,
 } from '@shared/eligibility';
 import { UI } from '@frontend/features/i18n/ui';
 import { SchemeDetail } from './SchemeDetail';
@@ -13,43 +14,105 @@ import { fetchMatch } from './matchClient';
 type Props = {
   lang: Language; mic: MicState; onMic: () => void; interim: string; voiceSupported: boolean; sttFailures: number;
   live: boolean; say: (text: string, lang: Language) => void;
-  /** App's mic sends final transcripts here while this screen is open. */
-  voiceRef: MutableRefObject<((text: string) => void) | null>;
+  /** App's mic sends final transcripts here while this screen is open (best guess first, then alternatives). */
+  voiceRef: MutableRefObject<((text: string | string[]) => void) | null>;
   onPrepareCard: () => void;
 };
 
 type Value = string | number | null;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
+const SAVE_KEY = 'haqsaathi.schemes.v1';
+function loadSaved(): { answers: Answers; history: EligibilityField[][] } {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? 'null');
+    const answers = parseSavedAnswers(raw?.answers);
+    const history = Array.isArray(raw?.history) && raw.history.every((h: unknown) => Array.isArray(h)) ? raw.history as EligibilityField[][] : [];
+    if (answers) return { answers, history };
+  } catch { /* corrupt: start fresh */ }
+  return { answers: {}, history: [] };
+}
+/** A recorded answer in words, for read-backs and "did you mean". */
+function answerLabel(f: EligibilityField, v: Answers[EligibilityField], lang: Language): string {
+  if (v == null) return DONT_KNOW[lang];
+  if (typeof v === 'number') return f === 'income' ? `₹${v.toLocaleString('en-IN')}` : String(v);
+  if (f === 'state') return stateByCode(v)?.name[lang] ?? v;
+  return questionFor(f).options.find((o) => o.value === v)?.label[lang] ?? v;
+}
 const btn = 'min-h-[48px] rounded-xl border border-ink bg-paper px-4 py-3 text-left font-medium text-ink active:bg-lilac';
 const input = 'min-w-0 flex-1 rounded-xl border border-sand-400 bg-paper px-4 py-3 text-base text-ink outline-none focus:border-ink';
 
 export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFailures, live, say, voiceRef, onPrepareCard }: Props) {
   const t = UI[lang];
-  const [answers, setAnswers] = useState<Answers>({});
+  const [saved] = useState(loadSaved);
+  const [answers, setAnswers] = useState<Answers>(saved.answers);
+  // Fields set per step, so "back" undoes a whole multi-answer reply at once.
+  const [history, setHistory] = useState<EligibilityField[][]>(saved.history);
+  const [ambiguous, setAmbiguous] = useState<string[] | null>(null);
+  const prefix = useRef('');
   const field = nextField(answers);
   const q = field ? questionFor(field) : null;
   const results = useMemo(() => evaluateAll(answers), [answers]);
 
+  // Answers survive a refresh (spec 015 AC-13); nothing but closed values is stored.
+  useEffect(() => { try { sessionStorage.setItem(SAVE_KEY, JSON.stringify({ answers, history })); } catch { /* storage full or blocked */ } }, [answers, history]);
+
   // Read each question (or the results summary) aloud, and again after a language switch.
   useEffect(() => {
-    if (q) say(q.text[lang], lang);
+    const p = prefix.current; prefix.current = '';
+    if (q) say(`${p}${q.text[lang]}`, lang);
     else {
       const n = (o: Outcome) => results.filter((r) => r.outcome === o).length;
-      say(fill(t.resultsSummary, { l: n('likely'), p: n('possibly') }), lang);
+      say(`${p}${fill(t.resultsSummary, { l: n('likely'), p: n('possibly') })}`, lang);
     }
   }, [field, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const answer = (value: Value) => field && setAnswers((a) => ({ ...a, [field]: value }));
-  const back = () => setAnswers((a) => { const k = Object.keys(a); const c = { ...a }; delete c[k[k.length - 1] as keyof Answers]; return c; });
+  const record = (set: Answers) => {
+    const keys = Object.keys(set) as EligibilityField[];
+    if (!keys.length) return;
+    setAmbiguous(null);
+    setAnswers((a) => ({ ...a, ...set }));
+    setHistory((h) => [...h, keys]);
+  };
+  const answer = (value: Value) => field && record({ [field]: value });
+  const back = () => {
+    setAmbiguous(null);
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory((h) => h.slice(0, -1));
+    setAnswers((a) => { const c = { ...a }; last.forEach((k) => delete c[k]); return c; });
+  };
+  const restart = () => { setAmbiguous(null); setHistory([]); setAnswers({}); };
+  const readBack = (set: Answers) => fill(t.gotIt, { x: Object.entries(set).map(([f, v]) => answerLabel(f as EligibilityField, v, lang)).join(', ') });
 
   // Free text (voice or typed) → closed value. The text itself is never kept.
-  const answerText = async (text: string) => {
+  const answerText = async (input: string | string[]) => {
     if (!q) return;
-    const v = matchAnswer(q.field, text);
-    if (v !== undefined) return answer(v);
+    const alts = (Array.isArray(input) ? input : [input]).filter((x) => x.trim());
+    if (!alts.length) return;
+    // Recognition alternatives (spec 015 AC-15): the first one that means something wins.
+    let r: MatchResult = { kind: 'none' }; let heard = alts[0];
+    for (const a of alts) { const m = matchDetailed(q.field, a); if (m.kind !== 'none') { r = m; heard = a; break; } }
+    if (r.kind === 'command') {
+      if (r.command === 'back') back(); else if (r.command === 'restart') restart(); else say(q.text[lang], lang);
+      return;
+    }
+    const extra = extraAnswers(heard, answers, q.field);
+    const hasExtra = Object.keys(extra).length > 0;
+    if (r.kind === 'value' || r.kind === 'unsure') {
+      if (hasExtra) prefix.current = `${readBack(extra)} `;
+      return record({ ...extra, [q.field]: r.kind === 'value' ? r.value : null });
+    }
+    if (r.kind === 'ambiguous') {
+      if (hasExtra) record(extra);
+      setAmbiguous(r.options);
+      const [a, b] = r.options.map((o) => answerLabel(q.field, o, lang));
+      return say(fill(t.didYouMean, { a, b }), lang);
+    }
+    // Didn't answer this question, but clearly answered others: keep those and ask this one again.
+    if (hasExtra) { record(extra); return say(`${readBack(extra)} ${q.text[lang]}`, lang); }
     // Live AI may only pick one of the offered options; number questions just ask again.
     const allowed = q.options.map((o) => o.value);
-    const ai = live && allowed.length ? await fetchMatch(q.field, text, lang, allowed) : null;
+    const ai = live && allowed.length ? await fetchMatch(q.field, heard, lang, allowed) : null;
     if (ai) return answer(ai);
     say(q.kind === 'number' ? t.badNumber : t.noMatch, lang);
   };
@@ -57,18 +120,19 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
 
   const showFallback = sttFailures >= 2 || mic === 'error_permission_denied' || mic === 'error_unsupported' || mic === 'error_network';
 
-  if (!q) return <Results lang={lang} say={say} answers={answers} results={results} onBack={back} onRestart={() => setAnswers({})} onPrepareCard={onPrepareCard} />;
+  if (!q) return <Results lang={lang} say={say} answers={answers} results={results} onBack={back} onRestart={restart} onPrepareCard={onPrepareCard} />;
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-5 md:px-8 md:py-7">
       <p className="text-sm font-semibold text-ink-muted">{fill(t.questionN, { n: askedCount(answers) + 1 })}</p>
       <h2 className="font-serif text-2xl font-medium leading-snug text-ink" aria-live="polite">{q.text[lang]}</h2>
-      <Answer key={q.field} q={q} lang={lang} onAnswer={answer} onText={answerText} />
+      {ambiguous && <p role="status" className="rounded-lg bg-saffron-100 px-3 py-2 text-sm text-saffron-700">{fill(t.didYouMean, { a: answerLabel(q.field, ambiguous[0], lang), b: answerLabel(q.field, ambiguous[1], lang) })}</p>}
+      <Answer key={q.field} q={q} lang={lang} onAnswer={answer} onText={answerText} highlight={ambiguous} />
       <button onClick={() => answer(null)} className="min-h-[48px] rounded-xl border border-sand-400 bg-sand px-4 py-3 text-left font-medium text-ink-soft">{DONT_KNOW[lang]}</button>
       {interim && <p className="rounded-xl bg-sand px-3 py-2 italic text-ink-soft">{interim}…</p>}
       {showFallback && <p className="rounded-lg bg-saffron-100 px-3 py-2 text-xs text-saffron-700">{mic.startsWith('error_') ? t.mic[mic] : t.voiceFallback}</p>}
       <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-        <button onClick={back} disabled={!askedCount(answers)} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold disabled:opacity-40">← {t.back}</button>
+        <button onClick={back} disabled={!history.length} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold disabled:opacity-40">← {t.back}</button>
         {voiceSupported && (
           <div className="flex items-center gap-3">
             <span className="text-xs text-ink-muted">{t.mic[mic].split('.')[0]}</span>
@@ -81,7 +145,7 @@ export function SchemeCheck({ lang, mic, onMic, interim, voiceSupported, sttFail
 }
 
 /** The answer controls for one question, by kind. */
-function Answer({ q, lang, onAnswer, onText }: { q: Question; lang: Language; onAnswer: (v: Value) => void; onText: (text: string) => void }) {
+function Answer({ q, lang, onAnswer, onText, highlight }: { q: Question; lang: Language; onAnswer: (v: Value) => void; onText: (text: string) => void; highlight: string[] | null }) {
   const t = UI[lang];
   const [text, setText] = useState('');
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (text.trim()) onText(text.trim()); };
@@ -115,7 +179,7 @@ function Answer({ q, lang, onAnswer, onText }: { q: Question; lang: Language; on
         </form>
       )}
       <div className={q.options.length > 4 ? 'grid gap-2 sm:grid-cols-2 md:grid-cols-3' : 'grid gap-2 md:grid-flow-col md:auto-cols-fr'}>
-        {q.options.map((o) => <button key={o.value} onClick={() => onAnswer(o.value)} className={btn}>{o.label[lang]}</button>)}
+        {q.options.map((o) => <button key={o.value} onClick={() => onAnswer(o.value)} className={`${btn} ${highlight?.includes(o.value) ? 'ring-2 ring-saffron-500' : ''}`}>{o.label[lang]}</button>)}
       </div>
     </div>
   );

@@ -1,11 +1,12 @@
 import type { STTError, STTHandlers, STTProvider } from './stt';
+import { alternatives, silenceDelay } from './endpointing';
 
 // Chrome's SpeechRecognition is server-based: it needs internet. Firefox has none.
 type SR = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
   onstart: (() => void) | null; onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; length: number; [k: number]: { transcript: string } }> }) => void) | null;
   start(): void; stop(): void; abort(): void;
 };
 
@@ -33,31 +34,41 @@ export const webSpeechSTT: STTProvider = {
     const rec = new C();
     rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
     rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-    let finalText = '';
+    // Continuous + our own silence timer: people pause mid-sentence and Chrome's default cuts them off.
+    rec.continuous = true;
+    rec.maxAlternatives = 3;
+    let finals: Array<ArrayLike<{ transcript: string }>> = [];
     let errored = false;
-    const timer = setTimeout(() => rec.stop(), MAX_MS);
+    const stop = () => { try { rec.stop(); } catch { /* already stopped */ } };
+    // Nothing said within 8 s: stop, which reports no_speech.
+    let silence: ReturnType<typeof setTimeout> | undefined = setTimeout(stop, 8_000);
+    const cap = setTimeout(stop, MAX_MS);
     rec.onstart = () => h.onStart();
     rec.onresult = (e) => {
+      const fs: Array<ArrayLike<{ transcript: string }>> = [];
       let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      for (let i = 0; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
+        if (r.isFinal) fs.push(r); else interim += r[0].transcript;
       }
-      if (interim) h.onInterim(finalText + interim);
+      finals = fs;
+      const best = fs.map((r) => r[0].transcript).join(' ');
+      const shown = `${best} ${interim}`.trim();
+      if (interim) h.onInterim(shown);
+      clearTimeout(silence);
+      silence = setTimeout(stop, silenceDelay(shown));
     };
     rec.onerror = (e) => { errored = true; h.onError(mapError(e.error)); };
     rec.onend = () => {
-      clearTimeout(timer);
+      clearTimeout(cap); clearTimeout(silence);
       if (!errored) {
-        if (finalText.trim()) h.onFinal(finalText.trim());
+        const alts = alternatives(finals);
+        if (alts.length) h.onFinal(alts[0], alts);
         else h.onError('no_speech');
       }
       h.onEnd();
     };
     try { rec.start(); } catch { h.onError('other'); h.onEnd(); }
-    return { stop: () => { try { rec.stop(); } catch { /* already stopped */ } } };
+    return { stop };
   },
 };
