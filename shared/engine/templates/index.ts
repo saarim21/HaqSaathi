@@ -102,7 +102,7 @@ export function reviewSummary(state: SessionState): string {
 }
 
 /** Short acknowledgement for applied actions, so the user hears what was understood. */
-export function ackText(actions: Action[], state: SessionState): string {
+export function ackText(actions: Action[], state: SessionState, prevQ: string | null = null): string {
   const lang = state.language;
   const S = strings(lang);
   const parts: string[] = [];
@@ -113,6 +113,11 @@ export function ackText(actions: Action[], state: SessionState): string {
     if (a.type === 'remove_member') parts.push(S.ack.removed);
     if (a.type === 'reopen_question' || (a.type === 'update_member' && (a.patch.name === null || a.patch.age === null))) parts.push(S.ack.reopened);
     if (a.type === 'set_category') parts.push(S.ack.category(S.cat[a.value]));
+    // A name given while another question was asked is a correction: say what changed, or it looks ignored.
+    if (a.type === 'update_member' && a.patch.name && prevQ !== `member_name:${a.id}`) {
+      const m = state.members.find((x) => x.id === a.id);
+      if (m) parts.push(S.ack.name(memberLabel(m, state, lang, false), a.patch.name));
+    }
     if (a.type === 'update_member' && typeof a.patch.age === 'number' && a.patch.age !== AGE_UNKNOWN && a.patch.name === undefined) {
       const m = state.members.find((x) => x.id === a.id);
       if (m) parts.push(S.ack.age(memberLabel(m, state, lang), a.patch.age));
@@ -151,6 +156,10 @@ export function sideAnswer(topic: SideTopic, state: SessionState): { text: strin
       return { text: S.docsList(list), facts: [] };
     }
     case 'help': return { text: S.help, facts: [] };
+    case 'recall': {
+      const list = state.members.map((m) => S.recallItem(memberLabel(m, state, lang, false), m.name || S.notYet, m.age === null || m.age === AGE_UNKNOWN ? null : m.age));
+      return { text: list.length ? S.recall(list.join(lang === 'hi' ? '; ' : '; ')) : S.recallNone, facts: [] };
+    }
     case 'offtopic': return { text: S.offTopic, facts: [] };
     case 'abuse': return { text: S.abuse, facts: [] };
     case 'repeat': return { text: '', facts: [] };

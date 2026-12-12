@@ -87,7 +87,10 @@ export function extractRules(text: string, state: SessionState): Extraction {
   for (const [topic, phrases] of L.SIDE_TOPICS) {
     if (phrases.some((p) => hasPhrase(norm, p))) { out.side = topic; break; }
   }
-  if (out.side === 'privacy' || out.side === 'repeat') return out; // never extract data from these
+  // "mera naam kya hai?" / "what is my age?": read back what we recorded; never store "kya" as a name.
+  if (!out.side && toks.some((t) => L.QUESTION_WORDS.has(t)) && toks.some((t) => L.NAME_WORDS.has(t) || L.AGE_WORDS.has(t))
+    && !findNumbers(toks, { allowDo: false }).length && !toks.some((t) => L.FIX_WORDS.has(t))) out.side = 'recall';
+  if (out.side === 'privacy' || out.side === 'repeat' || out.side === 'recall') return out; // never extract data from these
 
   // ---- intent ----
   const hasRation = toks.some((t) => L.RATION.has(t)) || (pq('intent') && toks.some((t) => L.CARD.has(t)));
@@ -442,7 +445,7 @@ function resolveMembers(toks: string[], members: Member[], relIdx: number[], all
 }
 
 function readName(tokens: string[]): string | null {
-  const words = tokens.filter((t) => !L.NAME_FILLERS.has(t) && !L.AGE_WORDS.has(t) && !L.NEGATE.has(t) && findNumbers([t], { allowDo: true }).length === 0 && /^[a-z\u0900-\u097F]+$/.test(t));
+  const words = tokens.filter((t) => !L.NAME_FILLERS.has(t) && !L.QUESTION_WORDS.has(t) && !L.AGE_WORDS.has(t) && !L.NEGATE.has(t) && findNumbers([t], { allowDo: true }).length === 0 && /^[a-z\u0900-\u097F]+$/.test(t));
   if (tokens.some((t) => L.CARD.has(t) || L.RATION.has(t))) return null; // "naam purane card par hai" is not a name
   if (words.length < 1 || words.length > 4) return null;
   if (words.every((w) => w.length < 2)) return null;

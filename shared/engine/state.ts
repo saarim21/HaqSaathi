@@ -148,6 +148,6 @@ export const Action = z.discriminatedUnion('type', [
 export type Action = z.infer<typeof Action>;
 
 export const SideTopic = z.enum([
-  'time', 'where', 'entitlement', 'documents', 'helpline', 'phh', 'annexure', 'antyodaya', 'head', 'privacy', 'repeat', 'help', 'offtopic', 'abuse',
+  'time', 'where', 'entitlement', 'documents', 'helpline', 'phh', 'annexure', 'antyodaya', 'head', 'privacy', 'repeat', 'help', 'offtopic', 'abuse', 'recall',
 ]);
 export type SideTopic = z.infer<typeof SideTopic>;

@@ -42,6 +42,8 @@ const FAMILY4 = [...TO_LIST, '4 log', 'patni aur do bachche'];
 const NAMED4 = [...FAMILY4, 'Ramesh Kumar', '38', 'Sunita', '34', 'Aman', '10', 'Pooja', '7'];
 const TO_DOCS = [...NAMED4, 'nahi', 'obc'];
 
+const DEV_NAMED1 = ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'चार लोग', 'पत्नी और दो बच्चे', 'आफरीन जेब्रा'];
+
 export const SCENARIOS: Scenario[] = [
   { id: 'S01', area: 'journey', title: 'P0 full journey, Roman Hinglish', turns: [...TO_DOCS, 'sab hai', 'haan'],
     expect: { stage: 'complete', district: 'gaya', areaType: 'rural', householdSize: 4, members: [{ relation: 'self', name: 'Ramesh Kumar', age: 38 }, { relation: 'wife', name: 'Sunita', age: 34 }, { relation: 'child', name: 'Aman', age: 10 }, { relation: 'child', name: 'Pooja', age: 7 }], lastIncludes: ['कुछ भी जमा नहीं'] } },
@@ -166,6 +168,13 @@ export const SCENARIOS: Scenario[] = [
     expect: { pending: 'district', lastIncludes: ['बटन'] } },
   { id: 'S56', area: 'fallback', title: 'Whitespace-only input changes nothing', turns: [NEW, '   '],
     expect: { pending: 'district', district: null } },
+  { id: 'S57', area: 'correction', title: 'Name corrected while age is asked is applied and confirmed aloud (Devanagari, from a real test)', turns: [...DEV_NAMED1, 'नहीं नहीं यह लगा नाम गलत है मेरा नाम तो सोनिया सिंह है'],
+    expect: { members: [{ name: 'सोनिया सिंह' }], pending: 'member_age:m1', lastIncludes: ['नाम बदलकर सोनिया सिंह', 'आपकी उम्र'] } },
+  { id: 'S58', area: 'side-question', title: '"मेरा नाम क्या है" reads back the recorded name; "क्या" is never stored as a name', turns: [...DEV_NAMED1, 'मेरा नाम क्या है'],
+    expect: { members: [{ name: 'आफरीन जेब्रा' }], pending: 'member_age:m1', lastIncludes: ['आफरीन जेब्रा', 'आपकी उम्र'] } },
+  { id: 'S59', area: 'side-question', title: '"what is my name" while the name is asked does not become the name', language: 'en',
+    turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'what is my name'],
+    expect: { members: [{ name: null }], pending: 'member_name:m1', lastIncludes: ['name not given yet', 'your name'] } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },

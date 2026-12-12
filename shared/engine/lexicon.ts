@@ -38,6 +38,8 @@ export const FEMALE_PRONOUNS = lex(['she', 'her', 'uski', 'उसकी']);
 export const MALE_PRONOUNS = lex(['he', 'him', 'his', 'uska', 'उसका']);
 export const SUBJECT_PRONOUNS = lex(['she', 'he', 'wo', 'vo', 'woh', 'voh', 've', 'they', 'वो', 'वह', 'वे']);
 export const PRONOUNS = lex(['she', 'he', 'him', 'wo', 'vo', 'woh', 'voh', 'वो', 'वह', 'unki', 'unka', 'unke', 'uski', 'uska', 'uske', 'inki', 'inka', 'inke', 'उनकी', 'उनका', 'उनके', 'उसकी', 'उसका', 'उसके', 'इनकी', 'इनका', 'इनके', 'their', 'his', 'her']);
+/** "mera naam kya hai?" asks what we recorded; these words are never a name or an answer. */
+export const QUESTION_WORDS = lex(['kya', 'kyaa', 'क्या', 'what', 'whats', "what's", 'konsa', 'kaunsa', 'कौनसा', 'कौन']);
 export const NAME_WORDS = lex(['naam', 'nam', 'name', 'नाम']);
 /** "Go back" / "before that": reopen the previous question. */
 export const BACK_PHRASES = ['before that', 'go back', 'previous question', 'last question', 'pichla', 'pichhla', 'pichla sawal', 'peeche', 'piche', 'pehle wala', 'pichhe', 'पिछला', 'पिछले', 'पीछे', 'undo'].map(normaliseText);
