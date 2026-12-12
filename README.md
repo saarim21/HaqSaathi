@@ -26,7 +26,6 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 - Each scheme is marked **likely**, **possibly (needs X)** or **probably not**, with its official source and the date it was checked. An unknown answer never counts as "no".
 - It covers **31 schemes**: 20 central ones, plus state schemes for Bihar, Karnataka, Tamil Nadu, Delhi and Maharashtra. Other states see the central schemes with a "not covered yet" note.
 - Tapping a result opens a popup that reads aloud: what you get, each condition checked against your answers, the documents to keep ready, and where to apply.
-- Results can be shared on WhatsApp as "likely / possibly", labelled "not a guarantee".
 
 ### 2. "Prepare a ration card" (Bihar)
 - It collects:
@@ -39,7 +38,7 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 - It detects "add a name to an existing card" and points to the official route.
 - It answers side questions from sourced facts only: how long it takes, where to apply, how much ration you'll get, the helpline.
 - **"What happens next":** say "aage kya karna hai" at any time, or look at the end screen. It reads out the portal and RTPS route, the documents you still lack, the expected time and the helpline. Each item shows whether it is verified.
-- **Share on WhatsApp:** a 10-line summary to show at the CSC or RTPS counter, which can also be read aloud. It contains no Aadhaar number or OTP.
+- **Hear summary:** a 10-line summary of the draft, read aloud. It contains no Aadhaar number or OTP.
 
 ### Built for real speech, off-script
 - **Hinglish in either script:** it understands Devanagari or Roman Hinglish, mixed with English in one sentence. That includes English words that Chrome writes in Devanagari ("डिस्ट्रिक्ट", "वाइफ").

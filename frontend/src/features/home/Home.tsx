@@ -37,10 +37,10 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
           </h1>
           <p className="mt-4 text-xl text-ink">{t.tagline}</p>
           <p className="mt-2 text-lg text-ink-soft">{t.intro}</p>
-          <ol className="mt-6 space-y-3">
+          <ol className="mt-6 space-y-2">
             {t.steps.map((s, i) => (
-              <li key={i} className="flex items-center gap-3 text-lg text-ink">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-sand-400 text-sm font-semibold">{i + 1}</span>{s}
+              <li key={i} className="flex items-center gap-3 rounded-2xl border border-sand-400 bg-sand-200/10 px-3 py-2.5 text-lg text-ink backdrop-blur">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lilac text-lg" aria-hidden>{['🗣️', '📋', '🎤'][i]}</span>{s}
               </li>
             ))}
           </ol>

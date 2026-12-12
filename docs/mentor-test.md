@@ -46,7 +46,7 @@ Things to try off-script, and what HaqSaathi should do. Everything here works wi
 | Tap **A+ (आसान मोड / Easy mode)** in the top bar of either screen | Bigger buttons, slower voice, waits longer, each question ends with "बस हाँ या नहीं बोलिए" etc. | `easy.test.ts` |
 | "aage kya karna hai" mid-flow | Portal and RTPS route, documents you said you lack, time, helpline; then the same question | S68, `next-steps.test.ts` |
 | Finish a journey | End screen shows and reads "आगे क्या करें" | `next-steps.test.ts` |
-| Tap **Share (WhatsApp)** on the end screen or scheme results | Short summary, no Aadhaar/OTP; scheme text never says "eligible" | `share.test.ts` |
+| Tap **Hear summary** on the end screen | Short summary read aloud, no Aadhaar/OTP | `share.test.ts` |
 
 ## Voice and network
 
