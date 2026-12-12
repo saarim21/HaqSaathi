@@ -28,9 +28,9 @@ Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
 voice / typed / button → normalise → rule extractor → validated actions → reducer → planner → next question
 ```
 
-- `src/engine/`: pure TypeScript engine that runs in the browser. Works fully without a key.
-- `src/kb/`: Bihar facts. Each has a source and a verification status; unverified facts are labelled "Needs official confirmation".
-- `server/`: Fastify. Serves the app and `/api/*` on port 3000 and stores nothing about users.
+- `shared/engine/`: pure TypeScript engine that runs in the browser. Works fully without a key.
+- `shared/kb/`: Bihar facts. Each has a source and a verification status; unverified facts are labelled "Needs official confirmation".
+- `backend/`: Fastify (feature folders + middleware). Serves the app and `/api/*` on port 3000 and stores nothing about users.
 - **Live AI** (optional): when `ANTHROPIC_API_KEY` is set, turns the rules don't understand go to Claude. Claude only *proposes* updates, which the engine validates before applying. All text the user sees still comes from templates and the knowledge base.
 
 The current mode is always shown as a badge: No-key mode, Live AI or Guided demo.
@@ -52,4 +52,4 @@ All optional. To set any, copy `.env.example` to `.env`. Empty values, and value
 
 ## Sources
 
-Facts come from the [RCMS Bihar user manual](https://rconline.bihar.gov.in/Content/UserManual.pdf), [NFSA](https://nfsa.gov.in/portal/Salient_Features_NFSA_AA) and [services.india.gov.in](https://services.india.gov.in/service/detail/apply-for-jan-vitran-ann-online-ration-card-bihar), last checked 2026-11-28. Each fact's status is in `src/kb/`.
+Facts come from the [RCMS Bihar user manual](https://rconline.bihar.gov.in/Content/UserManual.pdf), [NFSA](https://nfsa.gov.in/portal/Salient_Features_NFSA_AA) and [services.india.gov.in](https://services.india.gov.in/service/detail/apply-for-jan-vitran-ann-online-ration-card-bihar), last checked 2026-11-28. Each fact's status is in `shared/kb/`.

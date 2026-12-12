@@ -150,12 +150,12 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Why now:** The brief mandates it. A static build means one container and fast loads on cheap Android phones.
 - **When to replace:** Only if HaqSaathi ships as a native app (offline STT on device). Not before 10k MAU.
 
-### Engine as a pure TypeScript module (`src/engine/`)
+### Engine as a pure TypeScript module (`shared/engine/`)
 - **Role:** State, normalisation, extraction, rules, planner, templates, entitlement maths, draft. It does no I/O and has no React imports.
 - **Why now:** `has_offline=partial` plus the no-key mode the judges will run. Running in the browser means no-key mode and the guided demo work even when `/api` is unreachable. Being pure makes the 30 evaluation scenarios plain Vitest tests.
 - **When to replace:** Move it server-side when there's a real government integration or a need for server-held audit trails.
 
-### Knowledge base as versioned TS data + Zod schema (`src/kb/`)
+### Knowledge base as versioned TS data + Zod schema (`shared/kb/`)
 - **Role:** Service definitions (`bihar.new_ration_card`, `bihar.add_member`), document catalogue, 38 Bihar districts with aliases, source URLs, `lastVerified`, and a `verificationStatus` of `verified|unverified|sample` on every rule and field.
 - **Why now:** Brief §12 asks for services kept separate from logic. A typed file is reviewable in a PR and needs no DB.
 - **When to replace:** Use a CMS or DB-backed rules store when there are 5+ states or non-engineers edit rules weekly.
@@ -165,7 +165,7 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Why now:** The single guard that stops the LLM from inventing outputs (brief §7, "deterministic code for validation").
 - **When to replace:** Never at this stage.
 
-### Node 22 + Fastify (`server/`)
+### Node 22 + Fastify (`backend/`)
 - **Role:** Serves `dist/` on `0.0.0.0:3000` with an SPA fallback, `/api/health`, `/api/config`, and the optional provider proxies.
 - **Why now:** Keys must stay server-side (brief §13). One process means a single port for the judges.
 - **When to replace:** Split services only when there's a second client (WhatsApp/IVR) or more than one engineer working on the backend.
@@ -228,7 +228,7 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Revisit when:** A second client channel (IVR/WhatsApp) consumes the API.
 
 ### ADR-002: Engine runs in the browser as a pure TS module
-- **Choice:** `src/engine/*` has no DOM, React or network imports. The UI dispatches utterances and renders the returned `{state, action, response}`.
+- **Choice:** `shared/engine/*` has no DOM, React or network imports. The UI dispatches utterances and renders the returned `{state, action, response}`.
 - **Why:** No-key mode and the guided demo must work with no key and possibly no internet. Pure functions make all 30 scenarios unit-testable in milliseconds.
 - **Tradeoff:** Rules ship to the client (fine: they're public government rules). There's no server-side audit trail.
 - **Revisit when:** A real government API integration exists.
@@ -292,6 +292,12 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Tradeoff:** None.
 - **Revisit when:** The organisers publish a template.
 
+### ADR-012: Feature-based layout with shared/, frontend/, backend/ and per-feature specs
+- **Choice:** Engine and KB move to `shared/`; the SPA to `frontend/src/{components,features}`; the server to `backend/src/{middleware,features}`; each feature gets `docs/specs/NNN-name/spec.md` with acceptance criteria. Still one package.json, one container, same build outputs (`dist/`, `server-dist/index.js`).
+- **Why:** Clear ownership per feature, enforceable engine purity, and specs that tests and reviews can point at.
+- **Tradeoff:** Import aliases (`@shared`, `@frontend`) to keep in sync across tsconfig, vite and vitest.
+- **Revisit when:** The backend needs to import `shared/` (adjust `rootDir`), or a second deployable appears.
+
 **README env var table (must match `.env.example` and `docker-compose.yml` exactly):**
 
 | Variable | Required | Default | Unlocks |
@@ -338,19 +344,26 @@ Remove any row whose feature didn't get built. The README must list only variabl
 ```
 haqsaathi/
 ├─ Dockerfile · docker-compose.yml · .dockerignore · .env.example · .gitignore
-├─ README.md · CLAUDE.md
-├─ docs/ architecture.md · eval-report.md (generated) · demo-script.md
-├─ server/ index.ts (Fastify, static + /api) · providers/{anthropic,sarvam,wispr}.ts · config.ts
-├─ src/
-│  ├─ engine/ state.ts · reducer.ts · normalise.ts · extract.ts · planner.ts · rules.ts
-│  │          templates/{hi,en}.ts · entitlement.ts · draft.ts · index.ts (dispatch)
-│  ├─ kb/ schema.ts · bihar/new-ration-card.ts · bihar/add-member.ts · bihar/districts.ts · documents.ts · sources.ts
-│  ├─ voice/ stt.ts (interface) · webspeech.ts · remote.ts (calls /api/stt) · wav.ts · tts.ts · micMachine.ts
-│  ├─ demo/ script.ts
-│  ├─ screens/ Home · Conversation · Household · Documents · Review · Complete · Eval (dev-only)
-│  └─ main.tsx · App.tsx
-└─ tests/ engine/*.test.ts · eval/scenarios.ts · eval/run.test.ts
+├─ README.md · CLAUDE.md · package.json · vite.config.ts · vitest.config.ts · tsconfig.json · tailwind/postcss config
+├─ docs/ architecture.md · eval-report.md (generated) · manual-test-plan.md · preview.html
+│  └─ specs/ README.md · _template.md · NNN-feature/spec.md   (spec first, then code, then tests)
+├─ shared/                       pure TS, no React/DOM/fetch/Date.now; imported as @shared/*
+│  ├─ engine/ state · reducer · normalise · extract · lexicon · planner · rules · entitlement · draft · llm · index (dispatch) · templates/{hi,en,index}
+│  └─ kb/ schema · sources · documents · index · bihar/{new-ration-card,add-member,districts}
+├─ frontend/                     Vite root; imported as @frontend/*
+│  ├─ index.html
+│  └─ src/ main.tsx · App.tsx · index.css
+│     ├─ components/ ui.tsx · PortalCompanion.tsx            (cross-feature only)
+│     └─ features/ home · conversation (useSession, llmClient) · household · documents · review · complete
+│                  voice (mic machine, Web Speech, TTS, romanize) · demo · config · i18n
+├─ backend/                      Node 22 + Fastify, compiled to server-dist/
+│  └─ src/ index.ts (bootstrap) · config.ts
+│     ├─ middleware/ logging.ts · static-spa.ts
+│     └─ features/ health · config · extract (route, schema, provider)
+└─ tests/ shared/engine · frontend/voice · backend · eval (scenarios.ts, run.test.ts) · helpers/run.ts
 ```
+
+Dependency direction: `frontend → shared`, `tests → anything`, `backend` is independent (it must not import `frontend`; if it later imports `shared`, change the backend `rootDir`). `shared` imports nothing from `frontend` or `backend`.
 
 ## One-day build order (with cut lines)
 
@@ -422,9 +435,9 @@ WISPR_API_KEY=your_wispr_api_key_here
 ## Agent Rules
 - DO NOT add infrastructure that isn't solving a problem you have today.
 - DO NOT add a database, Redis, queue, vector DB, LangChain, or a second container.
-- KEEP `src/engine/` pure: no React, DOM, `fetch`, `window` or `Date.now()` inside it (inject time and ids).
+- KEEP `shared/engine/` pure: no React, DOM, `fetch`, `window` or `Date.now()` inside it (inject time and ids).
 - ALL state changes go through the reducer as typed actions validated with Zod. The LLM output is a *proposal*, never applied unvalidated.
-- NEVER let the LLM produce user-facing government facts (documents, eligibility, fees, timelines, URLs). These come only from `src/kb/` with their `status` and `sourceUrl`.
+- NEVER let the LLM produce user-facing government facts (documents, eligibility, fees, timelines, URLs). These come only from `shared/kb/` with their `status` and `sourceUrl`.
 - NEVER add a KB item without `status` and `lastVerified`. Unverified items must render with a "Needs official confirmation" label.
 - NEVER collect or store Aadhaar numbers, OTPs, bank details, document images, or raw audio. Track document *readiness* only.
 - NEVER log transcripts or member details on the server.
@@ -442,6 +455,7 @@ WISPR_API_KEY=your_wispr_api_key_here
 | 2026-11-28 | Initial generation | — |
 | 2026-11-28 | Official submission rules received from organisers | Added ADR-010 (Docker Compose template + 6 submission gates) and the README env var table; build blocks 0 and 9 now include fresh-clone tests |
 | 2026-11-28 | Organisers confirmed there is no fixed template | Added ADR-011: our own Dockerfile + `docker-compose.yml`, following Docker's Compose getting-started guide; removed the template step from block 0 |
+| 2026-12-12 | Repo restructure | Added ADR-012: shared/, frontend/, backend/ feature layout and docs/specs; project structure tree rewritten; no behaviour change |
 
 ---
 To update, run `/planfirst` again.

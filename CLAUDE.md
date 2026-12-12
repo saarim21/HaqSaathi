@@ -29,20 +29,24 @@ Full spec: `./docs/architecture.md`. Read it before adding any infrastructure.
 
 ### Stack (moment: validate)
 - Frontend: React 18 + TypeScript + Vite + Tailwind (mobile-first SPA)
-- Engine: pure TS module `src/engine/` running in the browser (state, extraction, rules, planner, templates, entitlement, draft)
-- Knowledge base: versioned TS data in `src/kb/` with Zod schema and per-item verification status
-- Server: Node 22 + Fastify, serves `dist/` and `/api/*` on 0.0.0.0:3000 (single container)
+- Engine: pure TS module `shared/engine/` running in the browser (state, extraction, rules, planner, templates, entitlement, draft)
+- Knowledge base: versioned TS data in `shared/kb/` with Zod schema and per-item verification status
+- Server: `backend/` Node 22 + Fastify, serves `dist/` and `/api/*` on 0.0.0.0:3000 (single container)
 - LLM (optional): Anthropic SDK, single forced tool `propose_updates`, model from `LLM_MODEL` (default claude-haiku-5-5)
 - Speech: Web Speech API default; optional Sarvam REST STT/TTS; optional Wispr Flow REST STT (WAV base64)
 - Validation: Zod · Tests: Vitest (+ 30-scenario eval writing `docs/eval-report.md`)
 - Deploy: multi-stage Dockerfile + docker-compose.yml, port 3000:3000, no env_file
 
+### Layout
+`shared/` (engine, kb; pure TS) · `frontend/src/{components,features}` · `backend/src/{middleware,features}` · `tests/` · `docs/specs/NNN-feature/spec.md`. Aliases: `@shared/*`, `@frontend/*`.
+
 ### Agent Rules
+- SPEC FIRST: write or update `docs/specs/NNN-feature/spec.md` (acceptance criteria) before changing a feature, then code, then tests. Put new frontend code under `frontend/src/features/<feature>/`, new routes under `backend/src/features/<feature>/`.
 - DO NOT add infrastructure that isn't solving a problem you have today.
 - DO NOT add a database, Redis, queue, vector DB, LangChain, or a second container.
-- KEEP `src/engine/` pure: no React, DOM, fetch, window or Date.now() inside it (inject time and ids).
+- KEEP `shared/engine/` pure: no React, DOM, fetch, window or Date.now() inside it (inject time and ids).
 - ALL state changes go through the reducer as typed actions validated with Zod. LLM output is a proposal, never applied unvalidated.
-- NEVER let the LLM produce user-facing government facts (documents, eligibility, fees, timelines, URLs). They come only from `src/kb/` with status and sourceUrl.
+- NEVER let the LLM produce user-facing government facts (documents, eligibility, fees, timelines, URLs). They come only from `shared/kb/` with status and sourceUrl.
 - NEVER add a KB item without `status` and `lastVerified`. Unverified items render with a "Needs official confirmation" label.
 - NEVER collect or store Aadhaar numbers, OTPs, bank details, document images, or raw audio. Track document readiness only.
 - NEVER log transcripts or member details on the server.
