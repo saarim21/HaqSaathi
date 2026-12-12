@@ -16,5 +16,6 @@ Spec-driven rule: **write or update the spec first, then the code, then the test
 | [010](010-live-ai-extract/spec.md) | Live AI extraction (optional) | backend/features/extract + shared/engine/llm |
 | [011](011-runtime-config/spec.md) | Runtime config and mode badge | backend/config + frontend/features/config |
 | [012](012-docker-startup/spec.md) | Docker startup (submission gates) | Dockerfile, compose, backend/middleware |
+| [013](013-home-screen/spec.md) | Home screen | frontend/features/home |
 
 Start a new feature from [`_template.md`](_template.md): copy it to `NNN-name/spec.md`.

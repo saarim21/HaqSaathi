@@ -150,9 +150,8 @@ export default function App() {
 
   if (!state || screen === 'home') {
     return (
-      <div className="relative mx-auto min-h-full max-w-md bg-cream">
-        <div className="pt-safe absolute right-3 top-3">{themeButton}</div>
-        <Home lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
+      <div className="mx-auto min-h-full max-w-6xl bg-cream">
+        <Home themeButton={themeButton} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
       </div>
