@@ -29,9 +29,10 @@
     }
   },
   "include": [
-    "src",
+    "frontend/src",
     "shared",
     "tests",
-    "vite.config.ts"
+    "vite.config.ts",
+    "vitest.config.ts"
   ]
 }

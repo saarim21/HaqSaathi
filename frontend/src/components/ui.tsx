@@ -1,6 +1,6 @@
 import { factById, sourceById } from '@shared/kb';
 import type { Language, Mode } from '@shared/engine';
-import { UI } from '../app/ui';
+import { UI } from '@frontend/features/i18n/ui';
 
 export function ModeBadge({ mode, lang }: { mode: Mode; lang: Language }) {
   const t = UI[lang];

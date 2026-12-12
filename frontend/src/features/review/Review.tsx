@@ -1,6 +1,6 @@
 import { buildDraft, type SessionState } from '@shared/engine';
-import { UI } from '../app/ui';
-import { Card } from '../components/ui';
+import { UI } from '@frontend/features/i18n/ui';
+import { Card } from '@frontend/components/ui';
 
 export function Review({ state, onConfirm, onViewDraft }: { state: SessionState; onConfirm: () => void; onViewDraft: () => void }) {
   const lang = state.language;

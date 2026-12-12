@@ -1,7 +1,7 @@
 import type { Language } from '@shared/engine';
-import { UI } from '../app/ui';
-import type { ServerConfig } from '../app/useConfig';
-import { Card } from '../components/ui';
+import { UI } from '@frontend/features/i18n/ui';
+import type { ServerConfig } from '@frontend/features/config/useConfig';
+import { Card } from '@frontend/components/ui';
 
 const LANGS: Array<{ id: string; label: string; enabled: boolean }> = [
   { id: 'hi', label: 'हिंदी', enabled: true },

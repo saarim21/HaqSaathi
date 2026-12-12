@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EngineResponse, Language } from '@shared/engine';
-import type { Message } from '../app/useSession';
-import { UI } from '../app/ui';
-import { FactChips } from '../components/ui';
-import { MicButton } from '../components/MicButton';
-import type { MicState } from '../voice/micMachine';
-import type { VoiceInfo } from '../voice/tts';
+import type { Message } from './useSession';
+import { UI } from '@frontend/features/i18n/ui';
+import { FactChips } from '@frontend/components/ui';
+import { MicButton } from '@frontend/features/voice/MicButton';
+import type { MicState } from '@frontend/features/voice/micMachine';
+import type { VoiceInfo } from '@frontend/features/voice/tts';
 
 type Props = {
   lang: Language; messages: Message[]; last: EngineResponse | null;

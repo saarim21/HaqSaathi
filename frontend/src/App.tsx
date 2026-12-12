@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { InputSource, Language, Mode } from '@shared/engine';
-import { useSession } from './app/useSession';
-import { useConfig } from './app/useConfig';
-import { UI } from './app/ui';
-import { ModeBadge } from './components/ui';
-import { micReducer } from './voice/micMachine';
-import { webSpeechSTT } from './voice/webspeech';
-import { speak, stopSpeaking, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from './voice/tts';
-import { DEMO_SCRIPT } from './demo/script';
-import { Home } from './screens/Home';
-import { Conversation } from './screens/Conversation';
-import { Household } from './screens/Household';
-import { Documents } from './screens/Documents';
-import { Review } from './screens/Review';
-import { Complete } from './screens/Complete';
+import { useSession } from '@frontend/features/conversation/useSession';
+import { useConfig } from '@frontend/features/config/useConfig';
+import { UI } from '@frontend/features/i18n/ui';
+import { ModeBadge } from '@frontend/components/ui';
+import { micReducer } from '@frontend/features/voice/micMachine';
+import { webSpeechSTT } from '@frontend/features/voice/webspeech';
+import { speak, stopSpeaking, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
+import { DEMO_SCRIPT } from '@frontend/features/demo/script';
+import { Home } from '@frontend/features/home/Home';
+import { Conversation } from '@frontend/features/conversation/Conversation';
+import { Household } from '@frontend/features/household/Household';
+import { Documents } from '@frontend/features/documents/Documents';
+import { Review } from '@frontend/features/review/Review';
+import { Complete } from '@frontend/features/complete/Complete';
 
 type Screen = 'home' | 'chat' | 'family' | 'docs' | 'review' | 'draft';
 

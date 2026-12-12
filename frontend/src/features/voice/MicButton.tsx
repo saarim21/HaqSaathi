@@ -1,4 +1,4 @@
-import type { MicState } from '../voice/micMachine';
+import type { MicState } from './micMachine';
 
 export function MicButton({ state, onTap, label, disabled }: { state: MicState; onTap: () => void; label: string; disabled?: boolean }) {
   const listening = state === 'listening';

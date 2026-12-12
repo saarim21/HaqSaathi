@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { speechText, splitForSpeech } from '../../src/voice/speechText';
+import { speechText, splitForSpeech } from '@frontend/features/voice/speechText';
 
 describe('speech text cleanup', () => {
   it('drops brackets, colons and symbols that voices read aloud', () => {
@@ -26,7 +26,7 @@ describe('speech text cleanup', () => {
   });
 });
 
-import { rankVoices } from '../../src/voice/tts';
+import { rankVoices } from '@frontend/features/voice/tts';
 const v = (name: string, lang: string, localService = true) => ({ name, lang, localService, default: false, voiceURI: name }) as SpeechSynthesisVoice;
 
 describe('voice ranking', () => {

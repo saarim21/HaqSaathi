@@ -1,7 +1,7 @@
 import { documentSummary, type SessionState } from '@shared/engine';
 import { DOCUMENTS } from '@shared/kb';
-import { UI } from '../app/ui';
-import { Card, StatusChip } from '../components/ui';
+import { UI } from '@frontend/features/i18n/ui';
+import { Card, StatusChip } from '@frontend/components/ui';
 
 const PILL: Record<string, string> = {
   available: 'bg-brand-100 text-brand-700', missing: 'bg-danger-100 text-danger-700', unconfirmed: 'bg-saffron-100 text-saffron-700', needs_official_verification: 'bg-saffron-100 text-saffron-700',

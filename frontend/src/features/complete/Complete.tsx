@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { buildDraft, draftToText, type SessionState } from '@shared/engine';
-import { UI } from '../app/ui';
-import { Card, StatusChip } from '../components/ui';
-import { OpenPortalButton, PortalCompanion } from '../components/PortalCompanion';
+import { UI } from '@frontend/features/i18n/ui';
+import { Card, StatusChip } from '@frontend/components/ui';
+import { OpenPortalButton, PortalCompanion } from '@frontend/components/PortalCompanion';
 
 export function Complete({ state, onBack }: { state: SessionState; onBack: () => void }) {
   const lang = state.language;

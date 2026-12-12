@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Draft, Language } from '@shared/engine';
-import { UI } from '../app/ui';
+import { UI } from '@frontend/features/i18n/ui';
 import { StatusChip } from './ui';
 
 function CopyButton({ text, lang }: { text: string; lang: Language }) {

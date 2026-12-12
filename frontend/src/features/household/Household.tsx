@@ -1,6 +1,6 @@
 import { AGE_UNKNOWN, headOfHousehold, memberLabel, relationLabel, type SessionState } from '@shared/engine';
-import { UI } from '../app/ui';
-import { Card, StatusChip } from '../components/ui';
+import { UI } from '@frontend/features/i18n/ui';
+import { Card, StatusChip } from '@frontend/components/ui';
 import { factById } from '@shared/kb';
 
 export function Household({ state, onSend }: { state: SessionState; onSend: (t: string) => void }) {

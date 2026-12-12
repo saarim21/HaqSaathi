@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { romanize } from '../../src/voice/romanize';
+import { romanize } from '@frontend/features/voice/romanize';
 
 const cases: Array<[string, string]> = [
   ['नमस्ते', 'namaste'], ['मैं', 'main'], ['हूँ', 'hoon'], ['बिहार', 'bihaar'], ['राशन', 'raashan'], ['कार्ड', 'kaard'],
