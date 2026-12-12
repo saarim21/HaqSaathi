@@ -70,7 +70,7 @@ describe('Live AI: the LLM proposes, the engine disposes', () => {
   });
 });
 
-import { keyStatus } from '../../../server/config';
+import { keyStatus } from '../../../backend/src/config';
 describe('server key handling', () => {
   it('treats empty and placeholder keys as not set', () => {
     expect(keyStatus(undefined)).toBe('not_set');

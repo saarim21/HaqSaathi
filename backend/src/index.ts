@@ -1,0 +1,22 @@
+import Fastify from 'fastify';
+import { config } from './config.js';
+import { fastifyOptions } from './middleware/logging.js';
+import { registerStaticSpa } from './middleware/static-spa.js';
+import { healthRoutes } from './features/health/route.js';
+import { configRoutes } from './features/config/route.js';
+import { extractRoutes } from './features/extract/route.js';
+
+const app = Fastify(fastifyOptions);
+
+healthRoutes(app);
+configRoutes(app);
+extractRoutes(app);
+await registerStaticSpa(app);
+
+try {
+  await app.listen({ port: config.port, host: config.host });
+  app.log.info(`HaqSaathi on http://${config.host}:${config.port}`);
+} catch (err) {
+  app.log.error(err);
+  process.exit(1);
+}
