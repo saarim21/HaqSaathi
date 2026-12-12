@@ -298,6 +298,12 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Tradeoff:** Import aliases (`@shared`, `@frontend`) to keep in sync across tsconfig, vite and vitest.
 - **Revisit when:** The backend needs to import `shared/` (adjust `rootDir`), or a second deployable appears.
 
+### ADR-013: Scheme eligibility is decided by rules; the LLM only maps an answer to an option
+- **Choice:** Each scheme in `shared/kb/schemes.ts` is `requires` / `anyOf` / `excludes` rules over a closed `EligibilityField` enum, plus `sourceId` and `lastVerified`. `shared/eligibility/evaluate.ts` returns likely / possibly / unlikely with tri-state rules (unknown is never no). Unverified schemes cap at "possibly". With a key, `/api/eligibility-match` may map a free-form answer to one of the offered options (structured output; accepted only if in the allowed list, checked on server and browser).
+- **Why:** The household must never be told "you are eligible" by a model; only sourced rules and an official process decide.
+- **Tradeoff:** Only schemes whose criteria could be read on an official page ship (v1: PM Ujjwala verified, NFSA Bihar unverified). PM-KISAN, PM-JAY, Bihar pension and Kanya Utthan wait for readable sources.
+- **Revisit when:** More official criteria are sourced, or a scheme needs numeric fields (add to the enum and a question in the same commit).
+
 **README env var table (must match `.env.example` and `docker-compose.yml` exactly):**
 
 | Variable | Required | Default | Unlocks |
@@ -349,17 +355,18 @@ haqsaathi/
 │  └─ specs/ README.md · _template.md · NNN-feature/spec.md   (spec first, then code, then tests)
 ├─ shared/                       pure TS, no React/DOM/fetch/Date.now; imported as @shared/*
 │  ├─ engine/ state · reducer · normalise · extract · lexicon · planner · rules · entitlement · draft · llm · index (dispatch) · templates/{hi,en,index}
-│  └─ kb/ schema · sources · documents · index · bihar/{new-ration-card,add-member,districts}
+│  ├─ kb/ schema · sources · documents · schemes · index · bihar/{new-ration-card,add-member,districts}
+│  └─ eligibility/ questions · evaluate · next · match   (scheme check: rules decide)
 ├─ frontend/                     Vite root; imported as @frontend/*
 │  ├─ index.html
 │  └─ src/ main.tsx · App.tsx · index.css
 │     ├─ components/ ui.tsx · PortalCompanion.tsx            (cross-feature only)
-│     └─ features/ home · conversation (useSession, llmClient) · household · documents · review · complete
+│     └─ features/ home · eligibility (scheme check) · conversation (useSession, llmClient) · household · documents · review · complete
 │                  voice (mic machine, Web Speech, TTS, romanize) · demo · config · i18n
 ├─ backend/                      Node 22 + Fastify, compiled to server-dist/
 │  └─ src/ index.ts (bootstrap) · config.ts
 │     ├─ middleware/ logging.ts · static-spa.ts
-│     └─ features/ health · config · extract (route, schema, provider)
+│     └─ features/ health · config · extract · eligibility-match (route, schema, provider)
 └─ tests/ shared/engine · frontend/voice · backend · eval (scenarios.ts, run.test.ts) · helpers/run.ts
 ```
 
@@ -456,6 +463,7 @@ WISPR_API_KEY=your_wispr_api_key_here
 | 2026-11-28 | Official submission rules received from organisers | Added ADR-010 (Docker Compose template + 6 submission gates) and the README env var table; build blocks 0 and 9 now include fresh-clone tests |
 | 2026-11-28 | Organisers confirmed there is no fixed template | Added ADR-011: our own Dockerfile + `docker-compose.yml`, following Docker's Compose getting-started guide; removed the template step from block 0 |
 | 2026-12-12 | Repo restructure | Added ADR-012: shared/, frontend/, backend/ feature layout and docs/specs; project structure tree rewritten; no behaviour change |
+| 2026-12-12 | Scheme eligibility check | Added ADR-013, `shared/eligibility/`, `shared/kb/schemes.ts`, `/api/eligibility-match`; Home offers scheme check first |
 
 ---
 To update, run `/planfirst` again.

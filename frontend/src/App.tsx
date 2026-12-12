@@ -14,8 +14,9 @@ import { Household } from '@frontend/features/household/Household';
 import { Documents } from '@frontend/features/documents/Documents';
 import { Review } from '@frontend/features/review/Review';
 import { Complete } from '@frontend/features/complete/Complete';
+import { SchemeCheck } from '@frontend/features/eligibility/SchemeCheck';
 
-type Screen = 'home' | 'chat' | 'family' | 'docs' | 'review' | 'draft';
+type Screen = 'home' | 'chat' | 'family' | 'docs' | 'review' | 'draft' | 'schemes';
 
 const readPref = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const writePref = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -36,10 +37,11 @@ export default function App() {
   const [demoStep, setDemoStep] = useState(0);
   const [demoAuto, setDemoAuto] = useState(false);
   const listenRef = useRef<{ stop: () => void } | null>(null);
+  const schemeVoiceRef = useRef<((text: string) => void) | null>(null);
   const voiceSupported = webSpeechSTT.supported();
 
-  const lang: Language = state?.language ?? homeLang;
-  const mode: Mode = state?.mode ?? (liveAvailable ? 'live' : 'nokey');
+  const lang: Language = screen === 'schemes' ? homeLang : state?.language ?? homeLang;
+  const mode: Mode = screen !== 'schemes' && state ? state.mode : liveAvailable ? 'live' : 'nokey';
   const t = UI[lang];
 
   useEffect(() => { writePref('hs.lang', homeLang); }, [homeLang]);
@@ -99,11 +101,11 @@ export default function App() {
     listenRef.current = webSpeechSTT.listen(lang, {
       onStart: () => micDispatch({ type: 'STARTED' }),
       onInterim: (x) => setInterim(x),
-      onFinal: (x) => { setInterim(''); setSttFailures(0); micDispatch({ type: 'FINAL' }); handleSend(x, 'voice'); },
+      onFinal: (x) => { setInterim(''); setSttFailures(0); micDispatch({ type: 'FINAL' }); if (screen === 'schemes') schemeVoiceRef.current?.(x); else handleSend(x, 'voice'); },
       onError: (e) => { setInterim(''); if (e !== 'aborted') setSttFailures((n) => n + 1); micDispatch({ type: 'ERROR', error: e }); },
       onEnd: () => micDispatch({ type: 'END' }),
     });
-  }, [mic, lang, handleSend]);
+  }, [mic, lang, handleSend, screen]);
 
   const beginSession = (m: Mode) => {
     if (!muted) primeSpeech(); // unlocks speech on iPhone: must run inside the tap
@@ -148,10 +150,48 @@ export default function App() {
     <button onClick={() => setDark(!dark)} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={dark ? t.lightMode : t.darkMode} title={dark ? t.lightMode : t.darkMode}>{dark ? '☀️' : '🌙'}</button>
   );
 
+  const homeButton = (
+    <button onClick={goHome} className="flex h-11 min-w-0 items-center gap-1.5 rounded-lg border border-sand-400 px-2.5 text-xs font-semibold text-ink" aria-label={t.home} title={t.home}>
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
+      <span className="truncate">{t.home}</span>
+    </button>
+  );
+  const muteButton = (
+    <button onClick={() => { if (!muted) stopSpeaking(); setMuted(!muted); }} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={muted ? t.unmute : t.mute}>{muted ? '🔇' : '🔊'}</button>
+  );
+  const openSchemes = () => {
+    if (!muted) primeSpeech(); // must run inside the tap on iPhone
+    setSttFailures(0);
+    micDispatch({ type: 'RESET' });
+    setScreen('schemes');
+  };
+
+  if (screen === 'schemes') {
+    return (
+      <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
+        <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5">
+          <div className="flex items-center gap-2">
+            {homeButton}
+            <div className="flex-1" />
+            <button onClick={() => { stopSpeaking(); setHomeLang(lang === 'hi' ? 'en' : 'hi'); }} className="grid h-11 min-w-11 place-items-center rounded-lg border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
+            {muteButton}
+            {themeButton}
+          </div>
+          <div className="mt-1.5"><ModeBadge mode={mode} lang={lang} /></div>
+        </header>
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-safe">
+          <SchemeCheck lang={lang} mic={mic} onMic={onMic} interim={interim} voiceSupported={voiceSupported} sttFailures={sttFailures}
+            live={liveAvailable} say={(x, l) => void say(x, l)} voiceRef={schemeVoiceRef}
+            onPrepareCard={() => { stopSpeaking(); confirmNew(liveAvailable ? 'live' : 'nokey'); }} />
+        </main>
+      </div>
+    );
+  }
+
   if (!state || screen === 'home') {
     return (
       <div className="mx-auto min-h-full max-w-6xl bg-cream">
-        <Home themeButton={themeButton} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
+        <Home themeButton={themeButton} onSchemes={openSchemes} lang={homeLang} setLang={setHomeLang} config={config} voiceSupported={voiceSupported}
           onStart={() => confirmNew(liveAvailable ? 'live' : 'nokey')} onDemo={() => confirmNew('demo')}
           onContinue={state ? () => { setDemoStep(messages.filter((m) => m.simulated).length); setScreen('chat'); } : undefined} />
       </div>
@@ -165,13 +205,10 @@ export default function App() {
     <div className="h-app mx-auto flex max-w-md flex-col bg-cream">
       <header className="pt-safe border-b border-sand-400 bg-paper px-3 pb-1.5 pt-1.5 print:hidden">
         <div className="flex items-center gap-2">
-        <button onClick={goHome} className="flex h-11 min-w-0 items-center gap-1.5 rounded-lg border border-sand-400 px-2.5 text-xs font-semibold text-ink" aria-label={t.home} title={t.home}>
-          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
-          <span className="truncate">{t.home}</span>
-        </button>
+        {homeButton}
         <div className="flex-1" />
         <button onClick={() => handleSend(lang === 'hi' ? 'english mein' : 'hindi mein', 'button')} className="grid h-11 min-w-11 place-items-center rounded-lg border border-sand-400 px-2 text-xs font-semibold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
-        <button onClick={() => { if (!muted) stopSpeaking(); setMuted(!muted); }} className="grid h-11 w-11 place-items-center rounded-lg border border-sand-400 text-sm" aria-label={muted ? t.unmute : t.mute}>{muted ? '🔇' : '🔊'}</button>
+        {muteButton}
         {themeButton}
         </div>
         <div className="mt-1.5"><ModeBadge mode={mode} lang={lang} /></div>

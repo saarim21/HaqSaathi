@@ -13,11 +13,11 @@ const LANGS: Array<{ id: string; label: string; enabled: boolean }> = [
 
 type Props = {
   lang: Language; setLang: (l: Language) => void;
-  onStart: () => void; onDemo: () => void; onContinue?: () => void;
+  onSchemes: () => void; onStart: () => void; onDemo: () => void; onContinue?: () => void;
   config: ServerConfig | null; voiceSupported: boolean; themeButton: ReactNode;
 };
 
-export function Home({ lang, setLang, onStart, onDemo, onContinue, config, voiceSupported, themeButton }: Props) {
+export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, config, voiceSupported, themeButton }: Props) {
   const t = UI[lang];
   const keyLabel = (k: 'set' | 'not_set' | undefined, built: boolean) => (k === 'set' ? (built ? t.available : t.keyUnused) : t.keyNotSet);
   return (
@@ -60,10 +60,18 @@ export function Home({ lang, setLang, onStart, onDemo, onContinue, config, voice
           </div>
           <p className="mt-2 text-sm text-ink-muted">{t.moreLangs}</p>
 
-          <div className="mt-5 flex flex-col gap-3">
-            {onContinue && <button onClick={onContinue} className="rounded-2xl border-2 border-ink py-3.5 text-lg font-semibold text-ink">{t.continue}</button>}
-            <button onClick={onStart} className="rounded-2xl border border-ink bg-lilac text-ink hover:bg-lilac-200 active:bg-lilac-200 py-4 text-lg font-semibold">🎙 {t.start}</button>
-            <button onClick={onDemo} className="rounded-2xl border border-sand-400 bg-sand py-3.5 font-semibold text-ink">▶ {t.demo}</button>
+          <button onClick={onSchemes} className="mt-5 w-full rounded-2xl border border-ink bg-lilac px-4 py-4 text-left text-ink hover:bg-lilac-200 active:bg-lilac-200">
+            <span className="block text-lg font-semibold">🎙 {t.schemesCta}</span>
+            <span className="block text-sm text-ink-soft">{t.schemesCtaHint}</span>
+          </button>
+
+          <div className="mt-4 rounded-2xl border border-sand-400 p-4">
+            <p className="mb-3 font-semibold text-ink">{t.rationCardCta}</p>
+            <div className="flex flex-col gap-2">
+              {onContinue && <button onClick={onContinue} className="rounded-xl border-2 border-ink py-3 font-semibold text-ink">{t.continue}</button>}
+              <button onClick={onStart} className="rounded-xl border border-ink bg-paper py-3 font-semibold text-ink active:bg-lilac">{t.start}</button>
+              <button onClick={onDemo} className="rounded-xl border border-sand-400 bg-sand py-3 font-semibold text-ink">▶ {t.demo}</button>
+            </div>
           </div>
 
           <details className="group mt-5 border-t border-sand-400 pt-4 text-sm">

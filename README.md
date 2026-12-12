@@ -17,6 +17,7 @@ Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
 
 ## What it does today
 
+- **Checks which schemes you may get** (first card on Home): a few spoken or tapped questions, then "likely", "possibly, needs X" or "probably not" per scheme, each with its official source and check date. Rules decide, never the AI, and it never says "you are eligible". v1 covers PM Ujjwala and the NFSA ration card.
 - Prepares a **new ration card** application: district, rural/urban, household members (names and ages), whether anyone is on another card, category, document checklist, then a review and a draft.
 - Detects **"add a name to an existing card"** and points to the official route.
 - Answers side questions (for example "how much ration will I get?") using sourced facts only.
@@ -30,6 +31,7 @@ voice / typed / button → normalise → rule extractor → validated actions �
 
 - `shared/engine/`: pure TypeScript engine that runs in the browser. Works fully without a key.
 - `shared/kb/`: Bihar facts. Each has a source and a verification status; unverified facts are labelled "Needs official confirmation".
+- `shared/eligibility/`: scheme rules engine (likely / possibly / unlikely; unknown is never "no").
 - `backend/`: Fastify (feature folders + middleware). Serves the app and `/api/*` on port 3000 and stores nothing about users.
 - **Live AI** (optional): when `ANTHROPIC_API_KEY` is set, turns the rules don't understand go to Claude. Claude only *proposes* updates, which the engine validates before applying. All text the user sees still comes from templates and the knowledge base.
 
