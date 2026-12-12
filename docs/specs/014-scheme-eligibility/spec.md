@@ -1,6 +1,6 @@
 # 014 · Scheme eligibility check
 
-**Status:** implemented · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
+**Status:** v2 in progress · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
 
 ## Goal
 A short, voice-first questionnaire that tells a household which schemes they are *likely* or *possibly* eligible for, using sourced rules, never a model's opinion.
@@ -23,7 +23,18 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-10 Answers live in memory only: not stored, not logged on the server. No Aadhaar, income proof or documents are asked for.
 - AC-11 If the ration card result is likely or possible, a button starts the ration-card preparation flow.
 
-## v1 schemes
+### v2 (13-question set)
+- AC-12 Questions, in order: gender · age (1–115) · marital status (only female ≥18 or male ≥21) · state/UT (36) · urban/rural · category (General/OBC/PVTG/SC/ST/DNT) · disability · minority · student · employment (only if not a student) · government employee (only if employed) · job (only if employed or self-employed) · BPL · family annual income (only if BPL). Follow-ups `rationCard`, `hasLpg`, `pmayg` are asked only when they can change a result.
+- AC-13 Age and income are numbers. Age outside 1–115 is rejected and re-asked. Income may be spoken ("dedh lakh", "15 hazaar mahina" → ×12).
+- AC-14 The job is free text or a tap; it maps to a closed occupation list. Free text (job, income) is turned into a closed value in memory and never stored or logged.
+- AC-15 State schemes appear only for the chosen state. Covered: Bihar, Karnataka, Tamil Nadu, Delhi, Maharashtra. Any other or skipped state shows "State schemes for X are not covered yet".
+- AC-16 Schemes that depend on a government list (`listBased`, e.g. PM-JAY, NFSA) are never above "possibly".
+- AC-17 Results are about the person answering; a `note` line states conditions not asked (e.g. "Not for income-tax payers").
+
+## Schemes
+v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`.
+
+### v1 schemes
 | Scheme | Status | Why |
 |---|---|---|
 | PM Ujjwala Yojana | verified | Criteria read on pmuy.gov.in/about.html (2026-12-12) |
