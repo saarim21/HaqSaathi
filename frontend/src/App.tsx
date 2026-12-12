@@ -6,7 +6,7 @@ import { UI } from '@frontend/features/i18n/ui';
 import { ModeBadge } from '@frontend/components/ui';
 import { micReducer } from '@frontend/features/voice/micMachine';
 import { webSpeechSTT } from '@frontend/features/voice/webspeech';
-import { speak, stopSpeaking, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
+import { holdSpeech, speak, stopSpeaking, stopSpeakingAndWait, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
 import { DEMO_SCRIPT } from '@frontend/features/demo/script';
 import { Home } from '@frontend/features/home/Home';
 import { Conversation } from '@frontend/features/conversation/Conversation';
@@ -98,29 +98,38 @@ export default function App() {
     }
   }, [send, say, muted]);
 
-  const onMic = useCallback(() => {
+  const tapRef = useRef(0);
+  const onMic = useCallback(async () => {
     if (mic === 'listening' || mic === 'requesting_permission') {
-      micDispatch({ type: 'TAP' });
+      tapRef.current += 1; // cancels a start still waiting for the speaker to go quiet
+      holdSpeech(false);
+      micDispatch({ type: mic === 'requesting_permission' ? 'RESET' : 'TAP' }); // not listening yet: nothing to process
       listenRef.current?.stop();
       return;
     }
-    stopSpeaking(); // barge-in
+    // Barge-in: silence the bot first and wait until it is really quiet, or the mic records its voice.
+    holdSpeech(true);
     setSpeaking(false);
     micDispatch({ type: 'TAP' });
+    const myTap = ++tapRef.current;
+    await stopSpeakingAndWait();
+    if (myTap !== tapRef.current) return;
     listenRef.current = webSpeechSTT.listen(lang, {
       onStart: () => micDispatch({ type: 'STARTED' }),
       onInterim: (x) => setInterim(x),
       onFinal: (x, alts) => {
+        holdSpeech(false);
         setInterim(''); setSttFailures(0); noSpeechPrompted.current = false; micDispatch({ type: 'FINAL' });
         if (screen === 'schemes') schemeVoiceRef.current?.(alts?.length ? alts : x);
         else handleSend(alts && alts.length > 1 && state ? bestAlternative(alts, state) : x, 'voice');
       },
       onError: (e) => {
+        holdSpeech(false);
         setInterim(''); if (e !== 'aborted') setSttFailures((n) => n + 1); micDispatch({ type: 'ERROR', error: e });
         // Heard nothing: say so once (spec 015 AC-17); after that the tap/type banner takes over.
         if (e === 'no_speech' && !noSpeechPrompted.current) { noSpeechPrompted.current = true; void say(t.noSpeech, lang); }
       },
-      onEnd: () => micDispatch({ type: 'END' }),
+      onEnd: () => { holdSpeech(false); micDispatch({ type: 'END' }); },
     });
   }, [mic, lang, handleSend, screen, state, say, t]);
 

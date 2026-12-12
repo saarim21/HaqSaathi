@@ -125,6 +125,7 @@ function speakChunks(s: SpeechSynthesis, voice: SpeechSynthesisVoice, chunks: st
 export async function speak(text: string, lang: 'hi' | 'en'): Promise<SpeakResult> {
   const s = synth();
   if (!s) return 'unsupported';
+  if (held) return 'cancelled';
   s.cancel();
   const myGen = ++generation;
   await voicesReady();
@@ -160,4 +161,19 @@ export async function speak(text: string, lang: 'hi' | 'en'): Promise<SpeakResul
 export function stopSpeaking() {
   generation += 1;
   synth()?.cancel();
+}
+
+// While the mic is open nothing may start speaking, or the recogniser hears us (barge-in, spec 015 AC-16).
+let held = false;
+export function holdSpeech(on: boolean) { held = on; if (on) stopSpeaking(); }
+
+/** Stop speaking and resolve once the speaker is actually quiet, so the mic doesn't record our own voice. */
+export async function stopSpeakingAndWait(maxMs = 600) {
+  const s = synth();
+  const wasSpeaking = !!s && (s.speaking || s.pending);
+  stopSpeaking();
+  if (!s || !wasSpeaking) return;
+  const t0 = Date.now();
+  while (s.speaking && Date.now() - t0 < maxMs) await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 250)); // the audio output keeps playing briefly after cancel()
 }
