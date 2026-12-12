@@ -33,7 +33,11 @@ export const COUNTABLE_NEXT = new Set<string>([...RELATION_TOKENS.keys(), ...PEO
 
 export const AGE_WORDS = lex(['umar', 'umr', 'umra', 'age', 'saal', 'sal', 'years', 'year', 'yrs', 'varsh', 'baras', 'उम्र', 'उमर', 'साल', 'वर्ष', 'बरस']);
 /** "उनकी उम्र 25 है": refers to the member discussed just before the current question. */
-export const PRONOUNS = lex(['unki', 'unka', 'unke', 'uski', 'uska', 'uske', 'inki', 'inka', 'inke', 'उनकी', 'उनका', 'उनके', 'उसकी', 'उसका', 'उसके', 'इनकी', 'इनका', 'इनके', 'their', 'his', 'her']);
+/** Subject pronouns with a gender (spec 015 AC-5): "she is 32" → the last-mentioned woman. */
+export const FEMALE_PRONOUNS = lex(['she', 'her', 'uski', 'उसकी']);
+export const MALE_PRONOUNS = lex(['he', 'him', 'his', 'uska', 'उसका']);
+export const SUBJECT_PRONOUNS = lex(['she', 'he', 'wo', 'vo', 'woh', 'voh', 've', 'they', 'वो', 'वह', 'वे']);
+export const PRONOUNS = lex(['she', 'he', 'him', 'wo', 'vo', 'woh', 'voh', 'वो', 'वह', 'unki', 'unka', 'unke', 'uski', 'uska', 'uske', 'inki', 'inka', 'inke', 'उनकी', 'उनका', 'उनके', 'उसकी', 'उसका', 'उसके', 'इनकी', 'इनका', 'इनके', 'their', 'his', 'her']);
 export const NAME_WORDS = lex(['naam', 'nam', 'name', 'नाम']);
 /** "Go back" / "before that": reopen the previous question. */
 export const BACK_PHRASES = ['before that', 'go back', 'previous question', 'last question', 'pichla', 'pichhla', 'pichla sawal', 'peeche', 'piche', 'pehle wala', 'pichhe', 'पिछला', 'पिछले', 'पीछे', 'undo'].map(normaliseText);
@@ -123,6 +127,9 @@ export const SIDE_TOPICS: Array<[SideTopic, string[]]> = [
   ['head', ['mukhiya', 'मुखिया', 'head of family', 'head of household']],
   ['repeat', ['phir se bolo', 'fir se bolo', 'dobara', 'repeat', 'again', 'फिर से', 'दोबारा', 'kya bola', 'क्या बोला', 'samjha nahi', 'समझा नहीं', 'samajh nahi aaya']],
   ['help', ['madad', 'help', 'मदद', 'kya karu', 'क्या करूं', 'kya karna hai']],
+  // Off-topic and abuse (spec 015 AC-6): one calm line, then the current question again.
+  ['abuse', ['stupid', 'idiot', 'useless', 'bakwas', 'bakwaas', 'bewakoof', 'bevakoof', 'pagal', 'chup', 'shut up', 'nonsense', 'faltu', 'बकवास', 'बेवकूफ', 'पागल', 'चुप', 'फालतू', 'बेकार']],
+  ['offtopic', ['weather', 'mausam', 'cricket', 'match score', 'joke', 'chutkula', 'movie', 'film', 'song', 'gaana', 'who are you', 'tum kaun', 'aap kaun', 'your name', 'tumhara naam', 'capital of', 'news', 'khabar', 'recipe', 'tell me a story', 'kahani', 'मौसम', 'क्रिकेट', 'चुटकुला', 'फिल्म', 'गाना', 'तुम कौन', 'आप कौन', 'खबर', 'कहानी']],
 ].map(([t, ps]) => [t as SideTopic, (ps as string[]).map(normaliseText)]);
 
 // ---- districts: phrase → id (longest phrases first) ----

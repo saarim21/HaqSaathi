@@ -151,6 +151,8 @@ export function sideAnswer(topic: SideTopic, state: SessionState): { text: strin
       return { text: S.docsList(list), facts: [] };
     }
     case 'help': return { text: S.help, facts: [] };
+    case 'offtopic': return { text: S.offTopic, facts: [] };
+    case 'abuse': return { text: S.abuse, facts: [] };
     case 'repeat': return { text: '', facts: [] };
   }
 }

@@ -62,3 +62,14 @@ describe('spec 015 AC-4: length cap', () => {
     expect(cleanUtterance('ram '.repeat(400)).text.length).toBeLessThanOrEqual(MAX_UTTERANCE);
   });
 });
+
+// Spec 015 AC-7: "undo" is recognised only as the whole reply, and the reply re-asks the restored question.
+import { createSession, isUndo, startSession, undoResponse } from '@shared/engine';
+describe('undo', () => {
+  it.each(['undo', 'Undo.', 'umm undo', 'wapas karo', 'पिछला हटाओ'])('"%s" is undo', (t) => expect(isUndo(t)).toBe(true));
+  it.each(['undo the district and say Patna', 'wapas jana hai', 'Gaya'])('"%s" is not undo', (t) => expect(isUndo(t)).toBe(false));
+  it('response says it undid and asks the question again', () => {
+    const s = startSession(createSession({ sessionId: 't', language: 'en', mode: 'nokey', now: 0 })).state;
+    expect(undoResponse(s).text).toMatch(/^Done, I undid/);
+  });
+});

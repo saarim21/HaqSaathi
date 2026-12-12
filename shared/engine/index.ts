@@ -4,6 +4,8 @@ import { Action, SideTopic, type SessionState, type Stage } from './state';
 import { LLM_ACTION_TYPES } from './llm';
 import { applyAction } from './reducer';
 import { extractRules, type Extraction } from './extract';
+import { cleanUtterance } from './utterance';
+import { normaliseText } from './normalise';
 import { nextQuestion, stageFor } from './planner';
 import { ackText, questionText, sideAnswer, strings, type Option } from './templates';
 
@@ -155,6 +157,18 @@ export function bestAlternative(alts: string[], state: SessionState): string {
   let best = alts[0] ?? ''; let top = -1;
   for (const a of alts) { const sc = score(a); if (sc > top) { top = sc; best = a; } }
   return best;
+}
+
+const UNDO_PHRASES = ['undo', 'undo that', 'wapas karo', 'wapas lo', 'pichla hatao', 'pichhla hatao', 'last wala hatao', 'ulta karo', 'वापस करो', 'वापस लो', 'पिछला हटाओ', 'अनडू'].map(normaliseText);
+/** "undo" (spec 015 AC-7): the whole reply is an undo request. The caller restores the previous state. */
+export function isUndo(text: string): boolean {
+  const t = cleanUtterance(text).text;
+  return UNDO_PHRASES.includes(t);
+}
+/** Response after an undo: say so, then ask the restored state's question again. */
+export function undoResponse(prev: SessionState): EngineResponse {
+  const r = repeatQuestion(prev);
+  return { ...r, text: `${strings(prev.language).undone} ${r.text}` };
 }
 
 export function repeatQuestion(state: SessionState): EngineResponse {

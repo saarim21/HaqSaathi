@@ -246,17 +246,22 @@ export function extractRules(text: string, state: SessionState): Extraction {
 
   // ---- member updates by reference: "patni ki umar 32", "beti ka naam Pooja" ----
   const updatedIds = new Set<string>();
-  if (!removing && (hasAgeWord || hasNameWord)) {
+  // "my wife… she is 32": a number after a relation or pronoun, with no people noun after it, is an age.
+  const impliedAge = (seg: string[]) => {
+    const ref = seg.findIndex((t) => L.RELATION_TOKENS.has(t) || L.PRONOUNS.has(t));
+    return ref >= 0 && findNumbers(seg, {}).some((n) => n.index > ref && n.value >= 1 && n.value <= 115 && !L.COUNTABLE_NEXT.has(seg[n.index + 1] ?? ''));
+  };
+  if (!removing && (hasAgeWord || hasNameWord || (!isCountQuestion(pending) && splitSegments(toks).some(impliedAge)))) {
     for (const seg of splitSegments(toks)) {
       const segNums = findNumbers(seg, { allowDo: true, countableNext: L.COUNTABLE_NEXT });
       const segRelIdx = seg.map((t, i) => (L.RELATION_TOKENS.has(t) ? i : -1)).filter((i) => i >= 0);
       let target: Member | undefined = resolveMembers(seg, state.members, segRelIdx)[0];
       if (!target && seg.some((t) => SELF_CUES.has(t))) target = state.members.find((m) => m.relation === 'self');
-      if (!target && seg.some((t) => L.PRONOUNS.has(t))) target = previousMember(state);
+      if (!target && seg.some((t) => L.PRONOUNS.has(t))) target = pronounTarget(state, seg);
       if (!target && pq('member_') && seg.some((t) => L.FIX_WORDS.has(t))) target = state.members.find((m) => m.id === pending!.split(':')[1]);
       if (!target) continue;
       const patch: { age?: number | null; name?: string | null } = {};
-      if (seg.some((t) => L.AGE_WORDS.has(t))) {
+      if (seg.some((t) => L.AGE_WORDS.has(t)) || impliedAge(seg)) {
         const n = segNums.find((x) => !negatedAfter(seg, x.index));
         if (n && n.value <= 120) patch.age = n.value;
         else if (n) out.notes.push('age_out_of_range');
@@ -388,6 +393,17 @@ function previousMember(state: SessionState): Member | undefined {
   if (q === 'member_age') return state.members.find((m) => m.id === id);
   const i = q === 'member_name' ? state.members.findIndex((m) => m.id === id) : state.members.length;
   return i > 0 ? state.members[i - 1] : undefined;
+}
+
+const FEMALE_RELATIONS = new Set<Relation>(['wife', 'daughter', 'mother', 'sister', 'daughter_in_law', 'mother_in_law', 'granddaughter', 'grandmother']);
+/** Who "she/he/wo" means: the member being asked about, else the last one discussed, matching the pronoun's gender. */
+function pronounTarget(state: SessionState, seg: string[]): Member | undefined {
+  const g = seg.some((t) => L.FEMALE_PRONOUNS.has(t)) ? 'f' : seg.some((t) => L.MALE_PRONOUNS.has(t)) ? 'm' : null;
+  const fits = (m: Member) => m.relation !== 'self' && (g === null || m.relation === 'child' || (g === 'f') === FEMALE_RELATIONS.has(m.relation));
+  const prev = previousMember(state);
+  if (prev && fits(prev)) return prev;
+  const until = prev ? state.members.indexOf(prev) : state.members.length;
+  return [...state.members.slice(0, until)].reverse().find(fits) ?? (g === null ? prev : undefined);
 }
 
 function isCountQuestion(pending: string | null) {
