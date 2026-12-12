@@ -299,10 +299,11 @@ Member { id, label ('Wife', 'Child 1'), name?, relationToApplicant, gender?, age
 - **Revisit when:** The backend needs to import `shared/` (adjust `rootDir`), or a second deployable appears.
 
 ### ADR-013: Scheme eligibility is decided by rules; the LLM only maps an answer to an option
-- **Choice:** Each scheme in `shared/kb/schemes.ts` is `requires` / `anyOf` / `excludes` rules over a closed `EligibilityField` enum, plus `sourceId` and `lastVerified`. `shared/eligibility/evaluate.ts` returns likely / possibly / unlikely with tri-state rules (unknown is never no). Unverified schemes cap at "possibly". With a key, `/api/eligibility-match` may map a free-form answer to one of the offered options (structured output; accepted only if in the allowed list, checked on server and browser).
+- **Choice:** Each scheme in `shared/kb/schemes/` (central.ts, states.ts) is `requires` / `anyOf` / `excludes` rules over a closed `EligibilityField` enum, plus `sourceId` and `lastVerified`. `shared/eligibility/evaluate.ts` returns likely / possibly / unlikely with tri-state rules (unknown is never no). Unverified schemes cap at "possibly". With a key, `/api/eligibility-match` may map a free-form answer to one of the offered options (structured output; accepted only if in the allowed list, checked on server and browser).
 - **Why:** The household must never be told "you are eligible" by a model; only sourced rules and an official process decide.
 - **Tradeoff:** Only schemes whose criteria could be read on an official page ship (v1: PM Ujjwala verified, NFSA Bihar unverified). PM-KISAN, PM-JAY, Bihar pension and Kanya Utthan wait for readable sources.
-- **Revisit when:** More official criteria are sourced, or a scheme needs numeric fields (add to the enum and a question in the same commit).
+- **Revisit when:** More official criteria are sourced, or a new field is needed (add to the enum and a question in the same commit).
+- **v2 addendum (2026-12-12):** 13-question set with `askIf` conditions; numeric `gte`/`lte` rules for age and income; `state` on state schemes (only shown for the chosen state; uncovered states get a banner); `listBased` schemes (government list or an unasked condition such as "no pucca house") never go above "possibly"; `note` states conditions we deliberately don't ask. An exclusion or anyOf alternative on a question skipped by its condition counts as not holding, so results never say "depends on" a question that is never asked. Income is the exception by design: asked only when BPL, so it stays unknown otherwise. 31 schemes, researched by web search at build time; 13 verified from official sources, the rest labelled "Needs official confirmation".
 
 **README env var table (must match `.env.example` and `docker-compose.yml` exactly):**
 
@@ -356,7 +357,7 @@ haqsaathi/
 ├─ shared/                       pure TS, no React/DOM/fetch/Date.now; imported as @shared/*
 │  ├─ engine/ state · reducer · normalise · extract · lexicon · planner · rules · entitlement · draft · llm · index (dispatch) · templates/{hi,en,index}
 │  ├─ kb/ schema · sources · documents · schemes · index · bihar/{new-ration-card,add-member,districts}
-│  └─ eligibility/ questions · evaluate · next · match   (scheme check: rules decide)
+│  └─ eligibility/ questions · states · evaluate · next · match   (scheme check: rules decide)
 ├─ frontend/                     Vite root; imported as @frontend/*
 │  ├─ index.html
 │  └─ src/ main.tsx · App.tsx · index.css
@@ -464,6 +465,7 @@ WISPR_API_KEY=your_wispr_api_key_here
 | 2026-11-28 | Organisers confirmed there is no fixed template | Added ADR-011: our own Dockerfile + `docker-compose.yml`, following Docker's Compose getting-started guide; removed the template step from block 0 |
 | 2026-12-12 | Repo restructure | Added ADR-012: shared/, frontend/, backend/ feature layout and docs/specs; project structure tree rewritten; no behaviour change |
 | 2026-12-12 | Scheme eligibility check | Added ADR-013, `shared/eligibility/`, `shared/kb/schemes.ts`, `/api/eligibility-match`; Home offers scheme check first |
+| 2026-12-12 | Scheme check v2 | 13 questions, 31 schemes (20 central + 5 states), numeric rules, state coverage, listBased; ADR-013 addendum |
 
 ---
 To update, run `/planfirst` again.

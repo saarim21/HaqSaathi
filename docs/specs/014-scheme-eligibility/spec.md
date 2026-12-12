@@ -1,6 +1,6 @@
 # 014 · Scheme eligibility check
 
-**Status:** v2 in progress · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
+**Status:** v2 implemented · **Owner:** HaqSaathi · **Last reviewed:** 2026-12-12
 
 ## Goal
 A short, voice-first questionnaire that tells a household which schemes they are *likely* or *possibly* eligible for, using sourced rules, never a model's opinion.
@@ -32,7 +32,7 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-17 Results are about the person answering; a `note` line states conditions not asked (e.g. "Not for income-tax payers").
 
 ## Schemes
-v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`.
+v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`. As built: 31 schemes, 13 verified (PM Ujjwala, the three NSAP pensions, PM-KISAN, Vay Vandana, PM-SYM, APY, PM Vishwakarma, PM SVANidhi, Stand-Up India, PMAY-U 2.0, Ladki Bahin); the others are unverified.
 
 ### v1 schemes
 | Scheme | Status | Why |

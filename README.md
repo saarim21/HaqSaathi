@@ -17,7 +17,7 @@ Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
 
 ## What it does today
 
-- **Checks which schemes you may get** (first card on Home): a few spoken or tapped questions, then "likely", "possibly, needs X" or "probably not" per scheme, each with its official source and check date. Rules decide, never the AI, and it never says "you are eligible". v1 covers PM Ujjwala and the NFSA ration card.
+- **Checks which schemes you may get** (first card on Home): a few spoken or tapped questions, then "likely", "possibly, needs X" or "probably not" per scheme, each with its official source and check date. Rules decide, never the AI, and it never says "you are eligible". It asks 13 questions (gender, age, state, category, work, BPL, income and more), plus a few follow-ups only when they matter, and covers 20 central schemes and state schemes for Bihar, Karnataka, Tamil Nadu, Delhi and Maharashtra. Other states see central schemes with a "not covered yet" note.
 - Prepares a **new ration card** application: district, rural/urban, household members (names and ages), whether anyone is on another card, category, document checklist, then a review and a draft.
 - Detects **"add a name to an existing card"** and points to the official route.
 - Answers side questions (for example "how much ration will I get?") using sourced facts only.
