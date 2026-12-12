@@ -1,8 +1,11 @@
 # HaqSaathi · हक़साथी
 
-Voice-first ration card helper for Bihar households, in Hindi or English. You talk, type or tap; it asks one question at a time and builds an **unofficial preparation draft**.
+A voice-first helper for households in India, in Hindi or English. You can speak, type or tap, and it asks one question at a time. It does two things:
 
-> It never submits anything and never asks for Aadhaar numbers, OTPs, passwords or bank details. It only tracks whether each document is ready.
+1. **Checks which government schemes you may get.**
+2. **Prepares a new Bihar ration card application** as an unofficial draft.
+
+> It never submits anything. It never asks for Aadhaar numbers, OTPs, passwords or bank details; it only tracks whether each document is ready. Rules decide every outcome, never the AI, and it never says "you are eligible".
 
 ## Run
 
@@ -10,30 +13,101 @@ Voice-first ration card helper for Bihar households, in Hindi or English. You ta
 docker compose up
 ```
 
-Open **http://localhost:3000**. No `.env` file, API keys or other steps needed.
+Open **http://localhost:3000**. You don't need a `.env` file, API keys or any other step.
 
-- **Start**: tap the mic (Chrome/Edge), type, or tap the answer buttons.
-- **Guided demo**: a scripted conversation, labelled "Simulated input". Works without a mic.
+- **Voice:** tap the mic (Chrome or Edge), or type, or tap the answer buttons.
+- **Guided demo:** a scripted conversation labelled "Simulated input". It works without a mic.
+- **Easy mode:** the **A+** button in the top bar of either screen.
 
-## What it does today
+## What it does
 
-- Prepares a **new ration card** application: district, rural/urban, household members (names and ages), whether anyone is on another card, category, document checklist, then a review and a draft.
-- Detects **"add a name to an existing card"** and points to the official route.
-- Answers side questions (for example "how much ration will I get?") using sourced facts only.
-- Understands Hinglish in Devanagari or Roman script, plus corrections like "Patna nahi, Gaya", "mera naam galat hai" and "उनकी उम्र 25 है".
+### 1. "Check which schemes you may get"
+- It asks 13 spoken or tapped questions: gender, age, state, category, work, BPL, income and more. A few follow-ups appear only when they matter.
+- Each scheme is marked **likely**, **possibly (needs X)** or **probably not**, with its official source and the date it was checked. An unknown answer never counts as "no".
+- It covers **31 schemes**: 20 central ones, plus state schemes for Bihar, Karnataka, Tamil Nadu, Delhi and Maharashtra. Other states see the central schemes with a "not covered yet" note.
+- Tapping a result opens a popup that reads aloud: what you get, each condition checked against your answers, the documents to keep ready, and where to apply.
+
+### 2. "Prepare a ration card" (Bihar)
+- It collects:
+  - district and rural/urban
+  - household members, with names and ages
+  - whether anyone is on another card
+  - category
+  - a document checklist
+- Then it shows a review and an **unofficial preparation draft**.
+- It detects "add a name to an existing card" and points to the official route.
+- The chat only collects and guides. If you ask a question in it ("helpline kya hai", "status kaise dekhe"), it hands the question to **Saathi** and then asks its own question again.
+- **"What happens next":** say "aage kya karna hai" at any time, or look at the end screen. It reads out the portal and RTPS route, the documents you still lack, the expected time and the helpline. Each item shows whether it is verified.
+- **Hear summary:** a 10-line summary of the draft, read aloud. It contains no Aadhaar number or OTP.
+
+### 3. Saathi, the question-answering mascot
+- A pixel-art mascot floats on every screen. Tap it and ask by voice or typing, or tap a suggested question.
+- It covers the **ration card** (helpline, who can help fill the form, how to apply, office hours, fees, what to bring, status, what to do if rejected) and **Ayushman Vay Vandana (70+)** (who can get it, benefit, documents, how to enrol, appointment, status, if the card is not made, helpline 14555).
+- Every answer is a sourced KB fact with a verified / "needs official confirmation" label. Saathi never makes up an answer; unknown questions get "I don't know yet" and the helpline.
+- Its mood shows what it's doing: idle, listening, thinking, speaking, confused, happy. Animation turns off with "reduce motion".
+
+### Built for real speech, off-script
+- **Hinglish in either script:** it understands Devanagari or Roman Hinglish, mixed with English in one sentence. That includes English words that Chrome writes in Devanagari ("डिस्ट्रिक्ट", "वाइफ").
+- **Changing your mind:** fillers like "umm" and "matlab" are ignored. When you correct yourself mid-sentence, the last answer wins: "3… I mean 4", "female, no, male", "सौम्या सिंह अरे नहीं श्वेता सिंह".
+- **Negation, pronouns and numbers:**
+  - Negation: "not married".
+  - Pronouns: "उनका नाम…" (his/her name) means the person being asked about; "my wife, she is 36" sets the wife's age.
+  - Compound numbers: "thirty eight".
+- **Several answers at once:** "I'm a 45 year old widow from Bihar" fills in four answers.
+- **Corrections are confirmed aloud,** e.g. "नाम बदलकर X कर दिया" (name changed to X). "मेरा नाम क्या है?" (what's my name?) reads back what was recorded.
+- **Misheard names:** if the voice keeps writing a name wrongly (पद्म → पदम), the app says so and asks you to type it.
+- **Off-topic or abusive replies** get one calm line, then the same question again.
+- **Voice commands:** "go back", "repeat", "start over" and "undo".
+- **Listening:**
+  - It waits through pauses: 1.8 s of silence, or 3 s after "aur… / and…".
+  - It tries Chrome's top 3 guesses of what you said.
+  - Tapping the mic while the app is talking stops it, and the app's own voice isn't recorded.
+- **Easy mode (आसान मोड):** slower speech, more time to answer, bigger buttons, and a short "how to answer" hint after each question.
+- **Safety net:**
+  - Answers survive a refresh.
+  - A crash shows a calm "Start again" screen.
+  - The mic can't get stuck on "processing".
+
+See [`docs/mentor-test.md`](docs/mentor-test.md) for off-script things to try, and the test that proves each one.
 
 ## How it works
 
 ```
-voice / typed / button → normalise → rule extractor → validated actions → reducer → planner → next question
+voice / typed / button → clean utterance → normalise → rule extractor → validated actions → reducer → planner → next question
 ```
 
-- `src/engine/`: pure TypeScript engine that runs in the browser. Works fully without a key.
-- `src/kb/`: Bihar facts. Each has a source and a verification status; unverified facts are labelled "Needs official confirmation".
-- `server/`: Fastify. Serves the app and `/api/*` on port 3000 and stores nothing about users.
-- **Live AI** (optional): when `ANTHROPIC_API_KEY` is set, turns the rules don't understand go to Claude. Claude only *proposes* updates, which the engine validates before applying. All text the user sees still comes from templates and the knowledge base.
+- `shared/engine/`:
+  - A pure TypeScript engine that runs in the browser. It works fully without a key.
+  - Every state change is a Zod-validated action through the reducer.
+- `shared/kb/`:
+  - Bihar ration-card facts and scheme rules. Each item has a source, a verification status and a `lastVerified` date.
+  - Unverified items are labelled "Needs official confirmation".
+- `shared/eligibility/`: the scheme rules engine (likely / possibly / unlikely) and its voice answer matcher.
+- `backend/`:
+  - Fastify. It serves the app and `/api/*` on port 3000 and stores nothing about users.
+  - `/api/health` reports `llm: set | not_set | invalid_key`.
+- **Live AI (optional):**
+  - When `ANTHROPIC_API_KEY` is set, turns the rules don't understand go to Claude. Claude only *proposes* updates, and the engine validates them before applying anything. All text the user sees still comes from templates and the knowledge base.
+  - The server gives up after 6 s, before the browser's 8 s limit.
+  - A rejected key shows "Key rejected" under Service status, and the rules take over.
+  - The AI routes are rate-limited per IP.
 
 The current mode is always shown as a badge: No-key mode, Live AI or Guided demo.
+
+## Tests
+
+```bash
+npm test
+```
+
+- **About 415 unit tests**, covering:
+  - engine and voice matching
+  - code-switching (52 mixed-language sentences)
+  - the scheme rules
+  - backend guards
+- **Evaluation scenarios:** 68 rule-engine scenarios, written to [`docs/eval-report.md`](docs/eval-report.md). All 68 pass. The 2 Live-AI scenarios are reported as "not run" without keys.
+- **Seeded stress test:** 5,000 random off-script turns through both flows. Nothing may crash, state must always pass validation, member ids are never reused, no ID numbers are stored, and no "eligible / submitted / approved" wording appears.
+- **Not automated:** real microphone input and real phones are checked by hand.
 
 ## Environment variables
 
@@ -52,4 +126,4 @@ All optional. To set any, copy `.env.example` to `.env`. Empty values, and value
 
 ## Sources
 
-Facts come from the [RCMS Bihar user manual](https://rconline.bihar.gov.in/Content/UserManual.pdf), [NFSA](https://nfsa.gov.in/portal/Salient_Features_NFSA_AA) and [services.india.gov.in](https://services.india.gov.in/service/detail/apply-for-jan-vitran-ann-online-ration-card-bihar), last checked 2026-11-28. Each fact's status is in `src/kb/`.
+Ration-card facts come from the [RCMS Bihar user manual](https://rconline.bihar.gov.in/Content/UserManual.pdf), [NFSA](https://nfsa.gov.in/portal/Salient_Features_NFSA_AA) and [services.india.gov.in](https://services.india.gov.in/service/detail/apply-for-jan-vitran-ann-online-ration-card-bihar). Scheme rules come from each scheme's official site. Every item's source, status and check date is in `shared/kb/`.

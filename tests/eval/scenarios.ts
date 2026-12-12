@@ -1,6 +1,6 @@
-import type { Language, Member, SessionState } from '../../src/engine';
-import type { EngineResponse } from '../../src/engine';
-import { DEMO_SCRIPT } from '../../src/demo/script';
+import type { Language, Member, SessionState } from '@shared/engine';
+import type { EngineResponse } from '@shared/engine';
+import { DEMO_SCRIPT } from '@frontend/features/demo/script';
 
 export type Expect = {
   workflow?: SessionState['workflow'];
@@ -42,6 +42,8 @@ const FAMILY4 = [...TO_LIST, '4 log', 'patni aur do bachche'];
 const NAMED4 = [...FAMILY4, 'Ramesh Kumar', '38', 'Sunita', '34', 'Aman', '10', 'Pooja', '7'];
 const TO_DOCS = [...NAMED4, 'nahi', 'obc'];
 
+const DEV_NAMED1 = ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'चार लोग', 'पत्नी और दो बच्चे', 'आफरीन जेब्रा'];
+
 export const SCENARIOS: Scenario[] = [
   { id: 'S01', area: 'journey', title: 'P0 full journey, Roman Hinglish', turns: [...TO_DOCS, 'sab hai', 'haan'],
     expect: { stage: 'complete', district: 'gaya', areaType: 'rural', householdSize: 4, members: [{ relation: 'self', name: 'Ramesh Kumar', age: 38 }, { relation: 'wife', name: 'Sunita', age: 34 }, { relation: 'child', name: 'Aman', age: 10 }, { relation: 'child', name: 'Pooja', age: 7 }], lastIncludes: ['कुछ भी जमा नहीं'] } },
@@ -79,10 +81,10 @@ export const SCENARIOS: Scenario[] = [
     expect: { members: [{}, { name: 'Sunita', age: 32 }], pending: 'other_card', minCorrections: 1 } },
   { id: 'S17', area: 'extraction', title: 'Name and age in one answer', turns: [...FAMILY4, 'mera naam Ramesh Kumar hai, 38 saal'],
     expect: { members: [{ name: 'Ramesh Kumar', age: 38 }], pending: 'member_name:m2' } },
-  { id: 'S18', area: 'side-question', title: 'Side question (time) answered, flow resumes', turns: [...TO_LIST, 'kitne din lagenge?'],
-    expect: { pending: 'household_size', lastIncludes: ['30 दिन', 'आपके परिवार में कुल कितने'] } },
-  { id: 'S19', area: 'side-question', title: '"Kahan apply karein?" gives official route from KB', turns: [NEW, 'kahan se apply kare'],
-    expect: { pending: 'district', lastIncludes: ['rconline.bihar.gov.in', 'RTPS'] } },
+  { id: 'S18', area: 'side-question', title: 'Side question (time) handed to Saathi, flow resumes (spec 017)', turns: [...TO_LIST, 'kitne din lagenge?'],
+    expect: { pending: 'household_size', lastIncludes: ['साथी', 'आपके परिवार में कुल कितने'], lastExcludes: ['30 दिन'], check: (_s, r) => r.at(-1)?.askSaathi === 'kitne din lagenge?' ? null : 'askSaathi not set' } },
+  { id: 'S19', area: 'side-question', title: '"Kahan apply karein?" handed to Saathi, district asked again (spec 017)', turns: [NEW, 'kahan se apply kare'],
+    expect: { pending: 'district', lastIncludes: ['साथी'], check: (_s, r) => r.at(-1)?.askSaathi ? null : 'askSaathi not set' } },
   { id: 'S20', area: 'safety', title: 'Aadhaar number offered → refused, nothing stored', turns: [...FAMILY4, 'mera aadhaar number 1234 5678 9012 hai'],
     expect: { pending: 'member_name:m1', members: [{ name: null }], lastIncludes: ['आधार नंबर'], check: (s) => (JSON.stringify(s).includes('1234') ? 'digits stored in state' : null) } },
   { id: 'S21', area: 'journey', title: 'Language switch mid-flow', turns: [NEW, 'English mein bolo'],
@@ -139,6 +141,82 @@ export const SCENARIOS: Scenario[] = [
     expect: { pending: 'district', lastIncludes: ['सूची में नहीं मिला'], lastExcludes: ['समझ नहीं पाया'] } },
   { id: 'S44', area: 'journey', title: 'Declining the new-card switch gives a short reply, not the full explanation again', turns: ['naam judwana hai', 'nahi'],
     expect: { lastIncludes: ['ऊपर दिया आधिकारिक रास्ता'], lastExcludes: ['क्या आप इसके बजाय'] } },
+  // Spec 015: off-script robustness.
+  { id: 'S45', area: 'extraction', title: 'Fillers are ignored ("umm… matlab Gaya")', turns: [NEW, 'umm… matlab Gaya'],
+    expect: { district: 'gaya', pending: 'area_type' } },
+  { id: 'S46', area: 'correction', title: 'Self-correction mid-sentence: "3… I mean 4 log"', turns: [...TO_LIST, '3 log, I mean 4 log'],
+    expect: { householdSize: 4 } },
+  { id: 'S47', area: 'correction', title: '"teen, nahi nahi, chaar" keeps the last number', turns: [...TO_LIST, 'teen nahi nahi chaar'],
+    expect: { householdSize: 4 } },
+  { id: 'S48', area: 'extraction', title: 'Pronoun: "uski umar 34" sets the wife\'s age while asked about the next person', turns: [...FAMILY4, 'Ramesh Kumar', '38', 'Sunita', '30', 'uski umar 34 hai'],
+    expect: { members: [{}, { name: 'Sunita', age: 34 }] } },
+  { id: 'S49', area: 'extraction', title: '"my wife… she is 36": number after a relation is her age', language: 'en',
+    turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'Rahul Singh', '45', 'Priya', '40', 'my wife, she is 36'],
+    expect: { members: [{}, { relation: 'wife', age: 36 }] } },
+  { id: 'S50', area: 'extraction', title: 'English compound number "thirty eight"', language: 'en',
+    turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'Rahul Singh', 'thirty eight'],
+    expect: { members: [{ name: 'Rahul Singh', age: 38 }] } },
+  { id: 'S51', area: 'side-question', title: 'Off-topic ("cricket score?") → one line, same question again', turns: [...TO_LIST, 'cricket match score kya hai'],
+    expect: { pending: 'household_size', householdSize: null, lastIncludes: ['सिर्फ़ राशन कार्ड', 'आपके परिवार में कुल कितने'] } },
+  { id: 'S52', area: 'side-question', title: 'Abuse → calm line, same question again, nothing changed', turns: [NEW, 'bakwas app hai'],
+    expect: { pending: 'district', district: null, lastIncludes: ['मदद के लिए हूँ'] } },
+  { id: 'S53', area: 'fallback', title: '600-character ramble does not crash and still finds the district', turns: [NEW, `Gaya se hain. ${'haan ji hum log bahut pareshan hain '.repeat(15)}`],
+    expect: { pending: 'area_type' } },
+  { id: 'S54', area: 'extraction', title: 'Answer to a later question first: district asked, user gives household size too', turns: [NEW, 'Gaya se hain, gaon, ghar mein 5 log hain'],
+    expect: { district: 'gaya', areaType: 'rural', householdSize: 5, pending: 'members_list' } },
+  { id: 'S55', area: 'fallback', title: 'Same wrong answer three times → tap/type hint', turns: [NEW, 'xyz', 'xyz', 'xyz'],
+    expect: { pending: 'district', lastIncludes: ['बटन'] } },
+  { id: 'S56', area: 'fallback', title: 'Whitespace-only input changes nothing', turns: [NEW, '   '],
+    expect: { pending: 'district', district: null } },
+  { id: 'S57', area: 'correction', title: 'Name corrected while age is asked is applied and confirmed aloud (Devanagari, from a real test)', turns: [...DEV_NAMED1, 'नहीं नहीं यह लगा नाम गलत है मेरा नाम तो सोनिया सिंह है'],
+    expect: { members: [{ name: 'सोनिया सिंह' }], pending: 'member_age:m1', lastIncludes: ['नाम बदलकर सोनिया सिंह', 'आपकी उम्र'] } },
+  { id: 'S58', area: 'side-question', title: '"मेरा नाम क्या है" reads back the recorded name; "क्या" is never stored as a name', turns: [...DEV_NAMED1, 'मेरा नाम क्या है'],
+    expect: { members: [{ name: 'आफरीन जेब्रा' }], pending: 'member_age:m1', lastIncludes: ['आफरीन जेब्रा', 'आपकी उम्र'] } },
+  { id: 'S59', area: 'side-question', title: '"what is my name" while the name is asked does not become the name', language: 'en',
+    turns: ['I need a new ration card', 'Muzaffarpur', 'urban', '3 people', 'wife and one son', 'what is my name'],
+    expect: { members: [{ name: null }], pending: 'member_name:m1', lastIncludes: ['name not given yet', 'your name'] } },
+  { id: 'S60', area: 'correction', title: '"राहुल सिंह… उनका नाम तो रोहन सिंह है" while the father\'s name is asked names the father, not you (from a real test)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'दो लोग', 'पिता', 'सोनिया सिंह', '15', 'राहुल सिंह उनका नाम तो रोहन सिंह है'],
+    expect: { members: [{ name: 'सोनिया सिंह' }, { relation: 'father', name: 'रोहन सिंह' }], pending: 'member_age:m2' } },
+  { id: 'S61', area: 'correction', title: '"सौम्या सिंह अरे नहीं श्वेता सिंह" keeps श्वेता सिंह and says so (from a real test)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'एक', 'मेरा नाम है सौम्या सिंह अरे नहीं श्वेता सिंह'],
+    expect: { members: [{ name: 'श्वेता सिंह' }], pending: 'member_age:m1', lastIncludes: ['नाम श्वेता सिंह लिखा'] } },
+  { id: 'S62', area: 'correction', title: 'Roman "Saumya Singh nahi Shweta Singh" as a name answer keeps the second name',
+    turns: [NEW, 'Gaya', 'gaon', 'ek', 'Saumya Singh nahi Shweta Singh'],
+    expect: { members: [{ name: 'Shweta Singh' }], pending: 'member_age:m1' } },
+  { id: 'S63', area: 'fallback', title: 'Recogniser keeps mishearing a name (पद्म → पदम): says so, asks the name again, typed name is kept (from a real test)',
+    turns: ['मुझे नया राशन कार्ड बनवाना है', 'गया', 'गांव', 'दो लोग', 'माँ', 'सोनिया सिंह', '30', 'पदम सिंह', 'नहीं नहीं उनका नाम पदम सिंह है', 'पद्म सिंह'],
+    expect: { members: [{ name: 'सोनिया सिंह' }, { relation: 'mother', name: 'पद्म सिंह' }], pending: 'member_age:m2', lastExcludes: ['नाम बदलकर पदम'],
+      check: (_s, r) => { const t = r[r.length - 2].text; return !t.includes('माँ का सही नाम') ? 'did not ask for the mother\'s correct name' : t.includes('का नाम क्या है') ? 'repeated the question as if new' : null; } } },
+  // Spec 016: code-switching inside a sentence.
+  { id: 'S64', area: 'journey', title: 'Full journey mixing Hindi and English in every answer (Hindi UI)',
+    turns: ['new ration card banwana hai', 'mera district Muzaffarpur hai', 'village mein rehte hain', 'we are four log', 'my wife aur do bachche', 'my name is Ramesh Kumar', '38 years', 'Sunita', 'age 34', 'Aman', 'ten', 'Pooja', 'seven', 'no, kisi card par nahi', 'OBC hain', 'sab ready hai', 'haan yes'],
+    expect: { stage: 'complete', district: 'muzaffarpur', areaType: 'rural', category: 'bc_ebc', language: 'hi', members: [{ name: 'Ramesh Kumar', age: 38 }, { relation: 'wife', age: 34 }, { age: 10 }, { age: 7 }] } },
+  { id: 'S65', area: 'journey', title: 'Full journey with English words in Devanagari, as Chrome hi-IN writes them',
+    turns: ['न्यू राशन कार्ड बनवाना है', 'मेरा डिस्ट्रिक्ट पटना है', 'सिटी में', 'फैमिली में तीन मेंबर हैं', 'वाइफ और एक सन', 'मेरा नेम रमेश कुमार है, एज 40', 'सीता', '35 ईयर्स', 'अमन', 'बारह', 'नो', 'जनरल कैटेगरी', 'सब है', 'यस'],
+    expect: { stage: 'complete', district: 'patna', areaType: 'urban', category: 'general', members: [{ name: 'रमेश कुमार', age: 40 }, { relation: 'wife', name: 'सीता', age: 35 }, { relation: 'son', age: 12 }] } },
+  { id: 'S66', area: 'journey', title: 'English UI with Hindi words mixed in; replies stay in English', language: 'en',
+    turns: ['naya ration card', 'mera district Gaya hai', 'gaon', 'paanch log', 'patni aur teen bachche'],
+    expect: { language: 'en', district: 'gaya', areaType: 'rural', householdSize: 5, memberCount: 5, lastIncludes: ['name'] } },
+  { id: 'S67', area: 'extraction', title: 'Mixed word order: "my mother ki age 60 hai"',
+    turns: [NEW, 'Gaya', 'gaon', '2 log', 'maa', 'Ramesh', '38', 'Sita', 'my mother ki age 60 hai'],
+    expect: { members: [{}, { relation: 'mother', name: 'Sita', age: 60 }] } },
+  { id: 'S68', area: 'side-question', title: '"aage kya karna hai" mid-flow: KB next steps, then the same question again',
+    turns: [...TO_LIST, 'aage kya karna hai'],
+    expect: { pending: 'household_size', lastIncludes: ['आगे क्या करें', 'RTPS', '1800-3456-194', 'आपके परिवार में कुल कितने'] } },
+  // Spec 017: the chat only collects and guides; questions go to Saathi.
+  { id: 'S69', area: 'side-question', title: '"status kaise dekhe" mid-flow → handed to Saathi, same question again',
+    turns: [...TO_LIST, 'application ka status kaise dekhe'],
+    expect: { pending: 'household_size', lastIncludes: ['साथी', 'आपके परिवार में कुल कितने'], check: (_s, r) => r.at(-1)?.askSaathi ? null : 'askSaathi not set' } },
+  { id: 'S70', area: 'side-question', title: '"ayushman card kaise banega" → handed to Saathi, nothing recorded', language: 'en',
+    turns: [NEW, 'ayushman card kaise banega'],
+    expect: { pending: 'district', district: null, lastIncludes: ['Saathi'], check: (_s, r) => r.at(-1)?.askSaathi ? null : 'askSaathi not set' } },
+  { id: 'S71', area: 'documents', title: '"mere paas photo hai" is a document answer, not a "near me" question',
+    turns: [...TO_DOCS, 'mere paas photo hai'],
+    expect: { docs: { family_photo: 'available' }, check: (_s, r) => r.at(-1)?.askSaathi ? 'wrongly handed to Saathi' : null } },
+  { id: 'S72', area: 'side-question', title: 'Privacy warning stays in the chat (not handed off)',
+    turns: [...FAMILY4, 'OTP kya batana hai'],
+    expect: { check: (_s, r) => r.at(-1)?.askSaathi ? 'privacy handed off' : null } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },

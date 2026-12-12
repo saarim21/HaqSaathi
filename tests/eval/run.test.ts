@@ -1,8 +1,9 @@
 import { afterAll, describe, it, expect } from 'vitest';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { answerQuestion, type Intent, type Scheme } from '@shared/assistant';
 import { converse } from '../helpers/run';
 import { SCENARIOS, type Expect } from './scenarios';
-import type { EngineResponse, SessionState } from '../../src/engine';
+import type { EngineResponse, SessionState } from '@shared/engine';
 
 type Result = { id: string; title: string; area: string; status: 'pass' | 'fail' | 'not run'; detail: string };
 const results: Result[] = [];
@@ -56,6 +57,37 @@ describe('evaluation scenarios', () => {
   }
 });
 
+// Saathi Q&A (spec 017): free questions → expected intent and scheme, answered from the KB.
+const SAATHI: Array<[string, 'hi' | 'en', Scheme | undefined, Intent | null, Scheme | null]> = [
+  ['helpline number kya hai', 'hi', 'ration', 'helpline', 'ration'],
+  ['form bharne mein kaun madad karega', 'hi', 'ration', 'help_fill', 'ration'],
+  ['मेरे पास कौन सा ऑफिस है', 'hi', 'ration', 'nearest', 'ration'],
+  ['office kitne baje khulta hai', 'hi', 'ration', 'office_hours', 'ration'],
+  ['kya koi fees lagti hai', 'hi', 'ration', 'fees', 'ration'],
+  ['kya lekar jaun', 'hi', 'ration', 'what_to_bring', 'ration'],
+  ['application ka status kaise dekhe', 'hi', 'ration', 'status', 'ration'],
+  ['reject ho gaya to kya kare', 'hi', 'ration', 'rejected', 'ration'],
+  ['ayushman card kaise banega', 'hi', undefined, 'how', 'vayvandana'],
+  ['70 saal walon ka health card kisko milega', 'hi', undefined, 'who', 'vayvandana'],
+  ['paas ka aspatal kahan hai', 'hi', undefined, 'nearest', 'vayvandana'],
+  ['Do I need an appointment for Ayushman?', 'en', undefined, 'visit', 'vayvandana'],
+  ['How do I check my Ayushman card status?', 'en', undefined, 'status', 'vayvandana'],
+  ['What if the Ayushman card is not made?', 'en', undefined, 'rejected', 'vayvandana'],
+  ['status kaise dekhe', 'hi', undefined, 'status', null],
+  ['tell me a joke', 'en', 'ration', null, 'ration'],
+];
+const saathiRows: string[] = [];
+let saathiPass = 0;
+describe('Saathi Q&A scenarios', () => {
+  SAATHI.forEach(([q, lang, scheme, intent, wantScheme], i) => it(`Q${i + 1} ${q}`, () => {
+    const a = answerQuestion(q, { lang, scheme });
+    const ok = a.intent === intent && a.scheme === wantScheme && (a.known ? a.text.length > 0 : true);
+    if (ok) saathiPass++;
+    saathiRows.push(`| Q${i + 1} | ${q} | ${intent ?? 'unknown → helpline'} / ${wantScheme ?? 'asks which'} | ${ok ? '✅ pass' : `❌ fail (${a.intent}/${a.scheme})`} |`);
+    expect(ok).toBe(true);
+  }));
+});
+
 afterAll(() => {
   const ran = results.filter((r) => r.status !== 'not run');
   const pass = ran.filter((r) => r.status === 'pass').length;
@@ -74,6 +106,14 @@ afterAll(() => {
     '| ID | Area | Scenario | Result | Detail |',
     '|---|---|---|---|---|',
     ...rows,
+    '',
+    `## Saathi Q&A (spec 017): ${saathiPass}/${SAATHI.length} passed`,
+    '',
+    'Free questions sent to `answerQuestion()`; checks the understood intent and scheme. Answers are KB facts only.',
+    '',
+    '| ID | Question | Expected intent / scheme | Result |',
+    '|---|---|---|---|',
+    ...saathiRows,
     '',
   ].join('\n');
   mkdirSync('docs', { recursive: true });

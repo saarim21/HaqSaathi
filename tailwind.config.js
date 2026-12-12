@@ -3,10 +3,10 @@
 const c = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./frontend/index.html', './frontend/src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      // Values live in src/index.css as RGB channels so dark mode swaps every class at once.
+      // Values live in frontend/src/index.css as RGB channels so dark mode swaps every class at once.
       colors: {
         cream: c('cream'),
         paper: c('paper'),
