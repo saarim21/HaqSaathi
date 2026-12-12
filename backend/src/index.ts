@@ -5,12 +5,14 @@ import { registerStaticSpa } from './middleware/static-spa.js';
 import { healthRoutes } from './features/health/route.js';
 import { configRoutes } from './features/config/route.js';
 import { extractRoutes } from './features/extract/route.js';
+import { eligibilityMatchRoutes } from './features/eligibility-match/route.js';
 
 const app = Fastify(fastifyOptions);
 
 healthRoutes(app);
 configRoutes(app);
 extractRoutes(app);
+eligibilityMatchRoutes(app);
 await registerStaticSpa(app);
 
 try {
