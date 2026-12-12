@@ -1,8 +1,8 @@
 // Words the citizen hears. Government facts come ONLY from KB facts (factById), never typed here.
-import { districtById, documentById, factById } from '../../kb';
+import { NEW_RATION_CARD, districtById, documentById, factById } from '../../kb';
 import { AGE_UNKNOWN, type Action, type Language, type Member, type Relation, type SessionState, type SideTopic } from '../state';
 import { calcEntitlement } from '../entitlement';
-import { documentSummary } from '../rules';
+import { documentSummary, requiredDocIds } from '../rules';
 import { hi } from './hi';
 import { en } from './en';
 
@@ -142,6 +142,21 @@ export function ackText(actions: Action[], state: SessionState, prevQ: string | 
   return parts.length ? parts.join(lang === 'hi' ? '। ' : '. ') + (lang === 'hi' ? '।' : '.') : '';
 }
 
+/** "What happens next" (spec 016 AC-8): portal and offline route, this household's missing documents, time, helpline. Every fact is from the KB. */
+export function nextSteps(state: SessionState): { text: string; facts: string[] } {
+  const lang = state.language;
+  const S = strings(lang);
+  const f = (id: string) => factById(id).text[lang];
+  const req = requiredDocIds(state);
+  // Only what the user said they lack (or isn't sure of); documents not asked about yet aren't "missing".
+  const missing = req.filter((id) => state.documents[id] === 'missing' || state.documents[id] === 'unconfirmed').map((id) => documentById(id)!.label[lang]);
+  const allAnswered = req.length > 0 && req.every((id) => state.documents[id]);
+  const docs = state.workflow !== 'new_ration_card' ? '' : missing.length ? S.next.missing(missing.join(', ')) : allAnswered ? S.next.allReady : '';
+  const end = (t: string) => (/[.।!?]$/.test(t.trim()) ? t : `${t}${lang === 'hi' ? '।' : '.'}`);
+  const text = [S.next.intro, `${S.portalIntro} ${NEW_RATION_CARD.portalUrl.replace(/^https:\/\//, '')}. ${f('login_sso')} ${f('offline_rtps')}`, docs, end(f('processing_time')), end(f('helpline'))].filter(Boolean).join(' ');
+  return { text, facts: ['login_sso', 'offline_rtps', 'processing_time', 'helpline'] };
+}
+
 /** Side-question answers; every factual sentence is a KB fact. */
 export function sideAnswer(topic: SideTopic, state: SessionState): { text: string; facts: string[] } {
   const lang = state.language;
@@ -167,6 +182,7 @@ export function sideAnswer(topic: SideTopic, state: SessionState): { text: strin
       return { text: S.docsList(list), facts: [] };
     }
     case 'help': return { text: S.help, facts: [] };
+    case 'next_steps': return nextSteps(state);
     case 'recall': {
       const list = state.members.map((m) => S.recallItem(memberLabel(m, state, lang, false), m.name || S.notYet, m.age === null || m.age === AGE_UNKNOWN ? null : m.age));
       return { text: list.length ? S.recall(list.join(lang === 'hi' ? '; ' : '; ')) : S.recallNone, facts: [] };

@@ -121,6 +121,8 @@ export const SIDE_TOPICS: Array<[SideTopic, string[]]> = [
   ['time', ['kitna samay', 'kitna time', 'kitne din', 'kab tak', 'kab milega', 'kab banega', 'how long', 'how many days', 'कितना समय', 'कितने दिन', 'कब तक', 'कब मिलेगा', 'कब बनेगा', 'time lagega', 'samay lagega']],
   ['entitlement', ['kitna anaj', 'kitna rashan', 'kitna ration', 'kitna gehu', 'kitna chawal', 'kitna milega', 'kitna anaaj', 'how much grain', 'how much ration', 'कितना राशन', 'कितना अनाज', 'कितना मिलेगा', 'कितना गेहूं', 'कितना चावल']],
   ['documents', ['kaun se kagaz', 'kya kya chahiye', 'kaun kaun se kagaz', 'documents chahiye', 'kagaz chahiye', 'which documents', 'what documents', 'कौन से कागज', 'क्या क्या चाहिए', 'कागज चाहिए', 'कौन कौन से']],
+  // "what now?" (spec 016 AC-8): checked before 'where' so "ab kya karna hai" isn't read as "where to apply".
+  ['next_steps', ['aage kya', 'aage kya karna', 'ab kya karna', 'ab kya karu', 'ab kya karun', 'next step', 'next steps', 'what next', 'what now', 'what should i do now', 'what do i do now', 'iske baad kya', 'uske baad kya', 'आगे क्या', 'अब क्या करना', 'अब क्या करूं', 'इसके बाद क्या', 'उसके बाद क्या', 'नेक्स्ट स्टेप']],
   ['where', ['kahan se', 'kahan jama', 'kahan apply', 'kahan banega', 'kaise apply', 'kaise banega', 'kahan jana', 'where to apply', 'how to apply', 'where do i', 'कहां से', 'कहां जमा', 'कैसे बनेगा', 'कहां बनेगा', 'कहां जाना', 'कैसे अप्लाई']],
   ['helpline', ['helpline', 'help line', 'shikayat', 'complaint', 'हेल्पलाइन', 'शिकायत', 'phone number']],
   ['phh', ['phh', 'priority household', 'pratham', 'प्राथमिकता', 'eligible', 'eligibility', 'patrata', 'patr', 'पात्रता', 'योग्य', 'kaun ban sakta', 'कौन बनवा सकता']],

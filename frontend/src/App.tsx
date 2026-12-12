@@ -273,7 +273,7 @@ export default function App() {
         {screen === 'family' && <Household state={state} onSend={(x) => handleSend(x, 'button')} />}
         {screen === 'docs' && <Documents state={state} onSend={(x) => handleSend(x, 'button')} />}
         {screen === 'review' && <Review state={state} onConfirm={() => handleSend('haan sahi hai', 'button')} onViewDraft={() => setScreen('draft')} />}
-        {screen === 'draft' && <Complete state={state} onBack={() => setScreen('chat')} />}
+        {screen === 'draft' && <Complete state={state} onBack={() => setScreen('chat')} say={(x, l) => { void say(x, l); }} />}
       </main>
 
       {screen !== 'draft' && (

@@ -1,13 +1,19 @@
-import { useState } from 'react';
-import { buildDraft, draftToText, type SessionState } from '@shared/engine';
+import { useEffect, useState } from 'react';
+import { buildDraft, draftToText, type Language, type SessionState } from '@shared/engine';
+import { nextSteps } from '@shared/engine/templates';
+import { downloadIcs, reminderIcs } from './ics';
 import { UI } from '@frontend/features/i18n/ui';
-import { Card, StatusChip } from '@frontend/components/ui';
+import { Card, FactChips, StatusChip } from '@frontend/components/ui';
 import { OpenPortalButton, PortalCompanion } from '@frontend/components/PortalCompanion';
 
-export function Complete({ state, onBack }: { state: SessionState; onBack: () => void }) {
+export function Complete({ state, onBack, say }: { state: SessionState; onBack: () => void; say: (text: string, lang: Language) => void }) {
   const lang = state.language;
   const t = UI[lang];
   const d = buildDraft(state, state.updatedAt);
+  // Spoken "what happens next" (spec 016 AC-9): same KB text on screen and aloud, read once on arrival.
+  const next = nextSteps(state);
+  useEffect(() => { say(next.text, lang); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const remind = () => downloadIcs(reminderIcs({ now: Date.now(), title: t.reminderTitle, description: next.text }));
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(draftToText(d, lang)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
@@ -20,6 +26,16 @@ export function Complete({ state, onBack }: { state: SessionState; onBack: () =>
         <h2 className="font-serif text-2xl font-medium text-ink">{d.title}</h2>
         <p className="mt-1 text-sm font-semibold text-ink-soft" data-testid="disclaimer">{d.disclaimer}</p>
       </div>
+
+      <Card className="border-brand-500 print:hidden">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-ink-muted">{t.whatNext}</h3>
+          <button onClick={() => say(next.text, lang)} className="min-h-[36px] rounded-full border border-sand-400 bg-paper px-3 text-xs font-semibold text-ink">🔊 {t.replay}</button>
+        </div>
+        <p className="text-sm leading-relaxed text-ink">{next.text}</p>
+        <FactChips ids={next.facts} lang={lang} />
+        <button onClick={remind} className="mt-3 w-full rounded-xl border border-sand-400 py-3 text-sm font-semibold">📅 {t.remindMe}</button>
+      </Card>
 
       <OpenPortalButton url={d.portalUrl} lang={lang} />
 

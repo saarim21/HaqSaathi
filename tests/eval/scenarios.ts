@@ -201,6 +201,9 @@ export const SCENARIOS: Scenario[] = [
   { id: 'S67', area: 'extraction', title: 'Mixed word order: "my mother ki age 60 hai"',
     turns: [NEW, 'Gaya', 'gaon', '2 log', 'maa', 'Ramesh', '38', 'Sita', 'my mother ki age 60 hai'],
     expect: { members: [{}, { relation: 'mother', name: 'Sita', age: 60 }] } },
+  { id: 'S68', area: 'side-question', title: '"aage kya karna hai" mid-flow: KB next steps, then the same question again',
+    turns: [...TO_LIST, 'aage kya karna hai'],
+    expect: { pending: 'household_size', lastIncludes: ['आगे क्या करें', 'RTPS', '1800-3456-194', 'आपके परिवार में कुल कितने'] } },
   // Live-provider scenarios: need keys; reported "not run" without them.
   { id: 'L01', area: 'extraction', title: 'LLM extracts paraphrase "mere alawa teen aur log"', live: 'anthropic', turns: [...TO_LIST, 'humare ghar mein mere alawa teen aur log rehte hain'], expect: { householdSize: 4 } },
   { id: 'L02', area: 'extraction', title: 'Sarvam STT transcribes recorded Bhojpuri-accented audio', live: 'sarvam', turns: [], expect: {} },
