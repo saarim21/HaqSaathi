@@ -19,7 +19,7 @@ const MAX_CHARS = 1600; // ~400 tokens, under e5's 512-token limit
 const MIN_CHARS = 120; // ~30 tokens: only fragments merge; a short scenario keeps its own chunk (heading prefix gives context)
 const OVERLAP_CHARS = 200; // repeat the last paragraph if it is at most ~50 tokens
 
-type Section = { path: string[]; level: number; body: string[]; questions: string[]; source?: string; verified?: string };
+type Section = { path: string[]; level: number; body: string[]; questions: string[]; source?: string; verified?: string; unverified?: true };
 
 const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
 
@@ -50,6 +50,8 @@ function sections(body: string, title: string): Section[] {
     if (src) { cur.source = src[1]; continue; }
     const ver = /^\s*Last verified:\s*(\d{4}-\d{2}-\d{2})/i.exec(line);
     if (ver) { cur.verified = ver[1]; continue; }
+    // "Status: unverified": the section itself says it needs official confirmation, whatever its links.
+    if (/^\s*Status:\s*unverified\s*$/i.test(line)) { cur.unverified = true; continue; }
     if (/^\s*Questions:\s*$/i.test(line)) { inQuestions = true; continue; }
     if (inQuestions) {
       const q = /^\s*[-*]\s+(.+)/.exec(line);
@@ -131,7 +133,7 @@ export function chunkDoc(md: string): Chunk[] {
         text: p,
         indexText: `${s.path.join(' > ')}: ${p}${s.questions.length ? `\n${s.questions.join('\n')}` : ''}`,
         sourceUrl,
-        status: sourceUrl && lastVerified ? 'verified' : 'unverified',
+        status: sourceUrl && lastVerified && !s.unverified ? 'verified' : 'unverified',
         lastVerified,
         ...(guide.has((s.path[1] ?? '').toLowerCase()) ? { guidance: true as const } : {}),
       });

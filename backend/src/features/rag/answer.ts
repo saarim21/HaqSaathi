@@ -17,7 +17,8 @@ Rules:
 - Never invent or change fees, dates, time limits, document names, phone numbers or website addresses: copy them exactly from the sections.
 - Use the conversation so far to understand short follow-ups ("and for that?").
 - Write in the requested language (hi = simple Hindi in Devanagari, en = simple English). Short sentences. Numbered steps when there are steps. At most 120 words.
-- Never ask for or repeat an Aadhaar number, OTP or bank detail.
+- Never ask for or repeat an Aadhaar number, OTP, bank detail or application/reference number.
+- If a section says a procedure needs official confirmation, say so plainly. Never promise approval, eligibility or a deadline.
 - citations: the ids of the sections you used.`;
 
 const TOOL: Anthropic.Tool = {

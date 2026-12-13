@@ -9,14 +9,17 @@ export type IndexFile = { topic: string; docHash: string; model: string; chunks:
 export type Loaded = { file: IndexFile; bm25: Bm25; vectors: (Float32Array | null)[] };
 
 export const KB_DIR = path.resolve(process.env.RAG_KB_DIR ?? 'shared/kb');
-export const TOPICS = ['aadhaar'];
+export const TOPICS = ['aadhaar', 'ration'] as const;
+export type Topic = (typeof TOPICS)[number];
 /** Calibrated on tests/eval/rag-questions.ts (e5 scores bunch up: unrelated ≈ 0.75–0.80, relevant ≈ 0.83+). */
 export const MIN_COSINE = 0.83;
 const TOP = 20, KEEP = 6;
 
 export function prepare(file: IndexFile): Loaded {
-  // Guidance chunks are instructions for Claude, never search results.
-  return { file, bm25: buildBm25(file.chunks.map((c) => (c.guidance ? '' : c.indexText))), vectors: file.chunks.map((c) => (c.vector && !c.guidance ? Float32Array.from(c.vector) : null)) };
+  // Guidance chunks are instructions for Claude, and the intro above the first heading only describes the document:
+  // neither is ever a search result.
+  const skip = (c: Chunk) => !!c.guidance || c.headingPath.length < 2;
+  return { file, bm25: buildBm25(file.chunks.map((c) => (skip(c) ? '' : c.indexText))), vectors: file.chunks.map((c) => (c.vector && !skip(c) ? Float32Array.from(c.vector) : null)) };
 }
 
 let cache: Loaded[] | null = null;
@@ -27,6 +30,9 @@ export function loadIndexes(): Loaded[] {
   return cache;
 }
 
+/** Only one document's index: an Aadhaar question never gets a ration section, and the reverse. */
+export const indexesFor = (topic: Topic) => loadIndexes().filter((l) => l.file.topic === topic);
+
 /** The documents' guidance sections, for Claude's instructions. */
 export const guidanceText = (idx: Loaded[] = loadIndexes()) =>
   idx.flatMap((l) => l.file.chunks.filter((c) => c.guidance).map((c) => c.text)).join('\n\n');
@@ -36,7 +42,8 @@ const POINTING = /\b(it|that|this|those|them|there|same|uska|uski|iska|iski|iske
 export const isFollowUp = (q: string) => tokenize(q).length <= 3 || POINTING.test(q);
 
 export type Hit = { chunk: Chunk; score: number };
-export type Retrieval = { hits: Hit[]; confident: boolean; vectorUsed: boolean };
+/** keyword: a word of the question (not one that is in every section) matched; false = matched on meaning only. */
+export type Retrieval = { hits: Hit[]; confident: boolean; vectorUsed: boolean; keyword: boolean };
 
 function cosine(a: Float32Array, b: number[]) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 
@@ -63,7 +70,7 @@ export async function retrieve(question: string, previous: string | null, idx: L
   all.sort((a, b) => b.score - a.score);
   // AC-9: no keyword overlap and no close meaning → nothing, never a guess.
   const confident = bm25Hit || bestCos >= MIN_COSINE;
-  return { hits: confident ? all.slice(0, KEEP).map(({ chunk, score }) => ({ chunk: strip(chunk), score })) : [], confident, vectorUsed: !!qv };
+  return { hits: confident ? all.slice(0, KEEP).map(({ chunk, score }) => ({ chunk: strip(chunk), score })) : [], confident, vectorUsed: !!qv, keyword: bm25Hit };
 }
 
 const strip = (c: Chunk & { vector?: unknown }): Chunk => { const { vector: _v, ...rest } = c; return rest; };

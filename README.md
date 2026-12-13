@@ -55,7 +55,7 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 ### 3. Saathi, the question-answering mascot
 - A pixel-art mascot floats on every screen. Tap it and ask by voice or typing, or tap a suggested question. It has its own Hindi / English switch.
 - Three tabs: **Aadhaar** (first), **Ration card**, **Ayushman Vay Vandana (70+)**. On the Aadhaar tab every question goes to the Aadhaar guide (see "Saathi knowledge documents" below), even without the word "Aadhaar".
-- It covers the **ration card** (helpline, who can help fill the form, how to apply, office hours, fees, what to bring, status, what to do if rejected) and **Ayushman Vay Vandana (70+)** (who can get it, benefit, documents, how to enrol, appointment, status, if the card is not made, helpline 14555).
+- Ration card tab questions always search the ration guide, key or not (see below): Claude's answer with a key, the matching table row without one. It also covers the **ration card** (helpline, who can help fill the form, how to apply, office hours, fees, what to bring, status, what to do if rejected) and **Ayushman Vay Vandana (70+)** (who can get it, benefit, documents, how to enrol, appointment, status, if the card is not made, helpline 14555).
 - Ration and pension answers are sourced KB facts with a verified / "needs official confirmation" label; unknown questions get "I don't know yet" and the helpline. Aadhaar answers come from the Aadhaar guide: the matching section as plain text without a key, or a short "AI answer" written by Claude from cited sections with a key.
 - Its mood shows what it's doing: idle, listening, thinking, speaking, confused, happy. Animation turns off with "reduce motion".
 
@@ -73,6 +73,7 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 - **Voice commands:** "go back", "repeat", "start over" and "undo".
 - **Listening:**
   - The mic stops by itself when you stop speaking (no stop tap needed): about 0.8 s after the browser reports the end of speech (1.5 s in Easy mode), 1.8 s while words are still coming, or 3 s after "aur… / and…".
+  - With Sarvam, it also stops by itself: silence detection adapts to steady background noise (fan, TV), and on desktop Chrome/Edge you see a live preview of your words while Sarvam records; Sarvam's transcript replaces it.
   - It tries Chrome's top 3 guesses of what you said.
   - Tapping the mic while the app is talking stops it, and the app's own voice isn't recorded.
 - **Easy mode (आसान मोड):** slower speech, more time to answer, bigger buttons, and a short "how to answer" hint after each question.
@@ -115,8 +116,8 @@ The current mode is always shown as a badge: No-key mode, Live AI or Guided demo
 npm test
 ```
 
-- **662 tests pass (2 skipped)**, covering:
-  - engine and voice matching, mic auto-stop
+- **672 tests pass (2 skipped)**, covering:
+  - engine and voice matching, mic auto-stop (Web Speech, and Sarvam silence detection with fan/TV noise)
   - code-switching (52 mixed-language sentences)
   - the scheme rules
   - Live AI precedence (Claude's reading wins; rules when Claude sees nothing), with stubbed Claude replies
@@ -150,11 +151,11 @@ Listening uses the browser's Web Speech by default. With a Sarvam key, it uses [
 **Replies in your language:** the first time Sarvam hears Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu, replies switch to that language and stay there: each reply is machine-translated by Sarvam (`mayura:v1`) and spoken with Sarvam's voice (`bulbul:v3`), labelled "Machine translated (Sarvam)". A bar above the input lets you switch back to Hindi/English (or forward again). Buttons and screens stay in Hindi/English. If translation fails, the original reply is shown and spoken as before. This adds a translate and a voice call per reply on your key. See `docs/specs/018-sarvam-byok/spec.md`.
 
 ## Saathi knowledge documents (RAG, spec 019)
-Saathi can answer from a knowledge document (Aadhaar first): `shared/kb/aadhaar/aadhaar.md`.
+Saathi answers from two knowledge documents, each with its own index: Aadhaar (`shared/kb/aadhaar/aadhaar.md`) and the ration card (`shared/kb/ration/ration.md`: NFSA entitlement, eligibility, household head, Mera Ration app, using a card in another state, complaints, and the Bihar procedure gap, which is labelled "Needs official confirmation"). Each tab searches only its own document.
 - **Search** runs in the server with no key: BM25 keyword search (with Hinglish/Devanagari synonyms) plus a local multilingual embedding model (`multilingual-e5-small`, baked into the image), fused with Reciprocal Rank Fusion. No vector database: the index is a JSON file built by `npm run rag:build` and committed.
 - **With `ANTHROPIC_API_KEY`**, Claude writes the answer from the top 6 sections only, in Hindi or English, labelled "AI answer" with its sources. The server rejects an answer that cites sections it wasn't given, or contains a link or a long number (6+ digits) not in those sections.
-- **Without a key**, ration and pension questions use the rule engine as before; Aadhaar questions show the best-matching section as written, with its source.
-- **Retrieval eval** (`tests/backend/rag-eval.test.ts`): 42 questions in English, Hinglish and Devanagari; currently 42/42 find the right section in the top 3 and 41/42 rank it first. The doc's "Guidance rules" and "Identify the task" sections are instructions for Claude, not search results.
+- **Without a key**, Aadhaar questions show the best-matching section as written, with its source. Ration questions also search the ration guide and show the matching section; a verified rule-engine fact wins over a section that matched on meaning only or needs official confirmation. Pension (Vay Vandana) questions use the rule engine. **With a key**, a ration question the guide doesn't cover falls back to the rule engine's answer.
+- **Retrieval eval** (`tests/backend/rag-eval.test.ts`): 42 questions in English, Hinglish and Devanagari; currently 42/42 find the right section in the top 3 and 41/42 rank it first. Ration: 24 questions, 23/24 in the top 3, 22/24 first. Each guide's "Guidance rules" (and similar) sections are instructions for Claude, not search results; neither is the intro above the first heading. A word found in every section ("ration", "card") never matches on its own. Without a key, a table passage shows only the matching row and its source.
 - No new environment variables. The Docker image uses Debian slim (the model needs glibc) and is about 780 MB.
 
 ## Sources

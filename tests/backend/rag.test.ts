@@ -163,3 +163,30 @@ describe('committed index is up to date (AC-6)', async () => {
     expect(idx.model).not.toBe('none');
   });
 });
+
+describe('ration guide (spec 019 AC-21)', () => {
+  it('"Status: unverified" marks a linked section unverified; the intro is never a search result', async () => {
+    const md = '---\ntitle: T\nlastVerified: 2026-12-13\n---\n# T\n\nIntro text about this document only, long enough to be its own chunk in the index here.\n\n## Ref\n\n### Bihar\n\nStatus: unverified\n\nApply on [RC Online](https://rconline.bihar.gov.in/) for a new ration card; steps need official confirmation.\n\n### NFSA\n\n35 kg per AAY household. [NFSA](https://nfsa.gov.in/x).\n';
+    const cs = chunkDoc(md);
+    expect(cs.find((c) => c.id.includes('bihar'))?.status).toBe('unverified');
+    expect(cs.find((c) => c.id.includes('nfsa'))?.status).toBe('verified');
+    const { prepare } = await import('../../backend/src/features/rag/retrieve');
+    const L = prepare({ topic: 'ration', docHash: 'x', model: 'none', chunks: cs.map((c) => ({ ...c, vector: null })) });
+    const hits = L.bm25.search('document intro text').map((h) => cs[h.i].headingPath.length);
+    expect(hits.every((n) => n >= 2)).toBe(true);
+  });
+});
+
+describe('focusPassage (spec 019 AC-23)', () => {
+  const t = '| Intent | Supported response and boundary |\n| --- | --- |\n| Grain entitlement | NFSA specifies 35 kg monthly per AAY household. |\n| Household head | The eldest woman aged at least 18 is household head. |\n\n[Official NFSA features](https://nfsa.gov.in/x).';
+  it('keeps only the matching row and the source line', async () => {
+    const { focusPassage } = await import('../../backend/src/features/rag/route');
+    const out = focusPassage(t, 'mukhiya kaun banega');
+    expect(out).toContain('Household head'); expect(out).not.toContain('Grain'); expect(out).not.toContain('Intent'); expect(out).toContain('nfsa.gov.in');
+  });
+  it('no matching row or no table → unchanged', async () => {
+    const { focusPassage } = await import('../../backend/src/features/rag/route');
+    expect(focusPassage(t, 'xyz')).toBe(t);
+    expect(focusPassage('plain text', 'kitna anaj')).toBe('plain text');
+  });
+});

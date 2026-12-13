@@ -26,6 +26,15 @@ const SYN: Record<string, string[]> = {
   father: ['family', 'head'], mother: ['family', 'head'], papa: ['family', 'head'], pita: ['family', 'head'], पिता: ['family', 'head'], maa: ['family', 'head'], माँ: ['family', 'head'], husband: ['family', 'head'], pati: ['family', 'head'], पति: ['family', 'head'], parivar: ['family'], परिवार: ['family'],
   shaadi: ['marriage', 'married', 'surname'], शादी: ['marriage', 'married', 'surname'], vivah: ['marriage', 'married'], married: ['marriage'], talaq: ['divorce'], तलाक: ['divorce'],
   reject: ['rejected'], rijekt: ['rejected'], रिजेक्ट: ['rejected'], अस्वीकार: ['rejected'], radd: ['rejected'], रद्द: ['rejected'],
+  // Ration card (spec 019 AC-20)
+  ration: ['ration', 'nfsa'], राशन: ['ration', 'nfsa'], rashan: ['ration'], anaj: ['grain', 'entitlement'], anaaj: ['grain', 'entitlement'], अनाज: ['grain', 'entitlement'], gehu: ['grain'], गेहूं: ['grain'], chawal: ['grain'], चावल: ['grain'], kg: ['kg', 'entitlement'], kilo: ['kg', 'entitlement'], किलो: ['kg', 'entitlement'], quantity: ['quantity', 'entitlement'], matra: ['quantity', 'entitlement'], मात्रा: ['quantity', 'entitlement'],
+  mukhiya: ['head', 'household'], मुखिया: ['head', 'household'], head: ['head', 'household'],
+  eligible: ['eligibility', 'criteria'], eligibility: ['criteria'], patr: ['eligibility'], पात्र: ['eligibility'], yogya: ['eligibility'],
+  rajya: ['state'], राज्य: ['state'], dusre: ['another', 'onorc'], दूसरे: ['another', 'onorc'], other: ['another'], portability: ['onorc', 'another'], onorc: ['onorc'], migrate: ['another', 'onorc'], bahar: ['another', 'onorc'],
+  shikayat: ['complaint', 'grievances'], शिकायत: ['complaint', 'grievances'], complaint: ['grievances'], grievance: ['complaint'],
+  dukan: ['shops', 'fair'], दुकान: ['shops', 'fair'], dealer: ['shops', 'fair'], shop: ['shops'], kotedar: ['shops', 'fair'], डीलर: ['shops', 'fair'],
+  aay: ['aay'], antyodaya: ['aay'], phh: ['phh'],
+  split: ['split', 'household'], alag: ['split'], अलग: ['split'], bihar: ['bihar'], बिहार: ['bihar'],
   pending: ['pending', 'status'], atka: ['pending', 'status'], अटका: ['pending', 'status'],
 };
 

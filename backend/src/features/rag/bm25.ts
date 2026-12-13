@@ -21,7 +21,10 @@ export function buildBm25(docs: string[], k1 = 1.2, b = 0.75): Bm25 {
   const avg = lens.reduce((a, x) => a + x, 0) / Math.max(1, lens.length);
   const df = new Map<string, number>();
   for (const m of tfs) for (const t of m.keys()) df.set(t, (df.get(t) ?? 0) + 1);
-  const N = docs.length;
+  const N = docs.filter((d) => d.trim()).length; // skipped chunks (guidance, intro) are empty
+  // A word in most sections ("ration", "card", "aadhaar" in their own guides) says nothing about which section:
+  // it never makes a match on its own (spec 019 AC-22).
+  const common = (t: string) => { const n = df.get(t) ?? 0; return N >= 2 && (n === N || (N >= 4 && n > N / 2)); };
   const idf = (t: string) => Math.log(1 + (N - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5));
   return {
     search(q) {
@@ -29,7 +32,7 @@ export function buildBm25(docs: string[], k1 = 1.2, b = 0.75): Bm25 {
       return tfs.map((tf, i) => {
         let score = 0;
         for (const t of terms) {
-          const f = tf.get(t); if (!f) continue;
+          const f = tf.get(t); if (!f || common(t)) continue;
           score += idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * lens[i] / avg));
         }
         return { i, score };

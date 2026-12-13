@@ -8,7 +8,7 @@ import { activeSTT } from '@frontend/features/voice/sarvam';
 import { speak, playClip, stopSpeaking, stopSpeakingAndWait, holdSpeech } from '@frontend/features/voice/tts';
 import { localise, noteDetected, replyTarget } from '@frontend/features/voice/replyLang';
 import { SaathiSprite, type SaathiMood } from './SaathiSprite';
-import { AADHAAR, AADHAAR_SUGGESTED, askDocs, toAnswer, type Turn } from './rag';
+import { AADHAAR, AADHAAR_SUGGESTED, askDocs, toAnswer, type DocTopic, type Turn } from './rag';
 
 type Props = {
   lang: Language;
@@ -76,16 +76,18 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
       history.current = [...history.current.slice(-2), { q: clean, a: a.text }];
       setTimeout(() => { if (!a.known) setMood('confused'); void talk(a.text).then(() => { if (!a.known) setMood('confused'); }); }, 350);
     };
-    // Spec 019 AC-14: Claude's answer from the document first (key set); without one, the rule engine,
-    // and the document's own words for Aadhaar or anything the rules don't know.
+    // Spec 019 AC-14/AC-20: Aadhaar and ration questions always search their guide, key or not. With a key, Claude
+    // answers from it; without, the matching section is shown. For ration, a verified rule-engine answer still wins over
+    // a section that matched on meaning only or needs official confirmation. Ayushman Vay Vandana has no guide: rules only.
     // A short follow-up to an Aadhaar question ("aur fees?") is still about Aadhaar.
     const aadhaar = (opts.aadhaar ?? aadhaarTab) || AADHAAR.test(clean) || (!rule.known && AADHAAR.test(history.current.at(-1)?.q ?? ''));
-    if (!ragLive && rule.known && !aadhaar) { show(rule, false); return; }
+    const topic: DocTopic | null = aadhaar ? 'aadhaar' : (opts.scheme ?? scheme) === 'ration' && rule.scheme !== 'vayvandana' ? 'ration' : null;
+    if (!topic) { show(rule, false); return; }
     const mine = ++askSeq.current;
-    void askDocs(clean, lang, history.current).then((r) => {
+    void askDocs(clean, lang, history.current, topic).then((r) => {
       if (mine !== askSeq.current) return; // a newer question was asked meanwhile
       if (r?.mode === 'rag') show(toAnswer(r), true);
-      else if (r?.mode === 'passage' && aadhaar) show(toAnswer(r), false); // never an Aadhaar passage for an unrelated question
+      else if (r?.mode === 'passage' && (topic === 'aadhaar' || !rule.known || (r.keyword && r.citations[0]?.status === 'verified'))) show(toAnswer(r), false);
       else show(rule, false);
     });
   };
