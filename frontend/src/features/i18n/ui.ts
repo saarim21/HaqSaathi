@@ -14,7 +14,7 @@ export const UI = {
     dependsOn: 'इस पर निर्भर', becauseOf: 'इस जवाब के कारण', officialSite: 'आधिकारिक साइट', checkedOn: 'जाँचा गया',
     onlyOfficial: 'पात्रता की पुष्टि सिर्फ़ सरकारी प्रक्रिया से होती है। हक़साथी कुछ भी जमा नहीं करता।',
     resultsSummary: 'नतीजे तैयार हैं: {l} योजना संभवतः, {p} शायद। किसी योजना को दबाएँ, हम पूरी बात समझाएँगे।',
-    prepareCard: 'राशन कार्ड आवेदन की तैयारी करें',
+    prepareCard: 'राशन कार्ड बनवाने में मदद लें',
     noSpeech: 'मुझे कुछ सुनाई नहीं दिया। माइक दबाकर बोलें, या कोई जवाब दबाएँ।',
     hearSummary: 'सारांश सुनें',
     saathi: {
@@ -80,7 +80,7 @@ export const UI = {
     dependsOn: 'Depends on', becauseOf: 'Because of your answer about', officialSite: 'Official site', checkedOn: 'checked',
     onlyOfficial: 'Only the official process can confirm eligibility. HaqSaathi submits nothing.',
     resultsSummary: 'Results are ready: {l} likely, {p} possible. Tap any scheme and I will explain it fully.',
-    prepareCard: 'Prepare a ration card application',
+    prepareCard: 'Get help preparing your ration card',
     noSpeech: "I didn't hear anything. Tap the mic and speak, or tap an answer.",
     hearSummary: 'Hear summary',
     saathi: {

@@ -30,8 +30,9 @@ export const CENTRAL = [
     requires: [r('rationCard', 'eq', 'none')],
     anyOf: [],
     extraNeed: t("your state's household criteria (each state sets its own)", 'आपके राज्य के परिवार मानदंड (हर राज्य अपने तय करता है)'),
-    // Bihar has its own entry with the ration-card preparation flow.
-    excludes: [r('state', 'eq', 'BR')],
+    excludes: [],
+    // Bihar has its own entry with the ration-card preparation flow; listing only, not a condition (AC-29).
+    notInStates: ['BR'],
     listBased: true,
     verification: unverified('nfsa_features', 'Each state frames its own PHH criteria.'),
   },

@@ -57,7 +57,8 @@ export function evaluateScheme(s: SchemeDef, answers: Answers): SchemeResult {
 }
 
 /** Central schemes, plus state schemes for the chosen state only. */
-export const applicableSchemes = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => schemes.filter((s) => !s.state || s.state === answers.state);
+export const applicableSchemes = (answers: Answers, schemes: SchemeDef[] = SCHEMES) =>
+  schemes.filter((s) => (!s.state || s.state === answers.state) && !s.notInStates?.some((x) => x === answers.state));
 
 export const evaluateAll = (answers: Answers, schemes: SchemeDef[] = SCHEMES) => applicableSchemes(answers, schemes).map((s) => evaluateScheme(s, answers));
 

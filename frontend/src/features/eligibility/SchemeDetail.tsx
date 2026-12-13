@@ -8,17 +8,17 @@ import { UI } from '@frontend/features/i18n/ui';
 import { StatusChip } from '@frontend/components/ui';
 import { stopSpeaking } from '@frontend/features/voice/tts';
 
-type Props = { lang: Language; r: SchemeResult; answers: Answers; say: (text: string, lang: Language) => void; onClose: () => void };
+type Props = { lang: Language; r: SchemeResult; answers: Answers; say: (text: string, lang: Language) => void; onClose: () => void; onPrepareCard?: () => void };
 
 const MARK = { met: ['✓', 'text-brand-700'], unmet: ['✗', 'text-danger-700'], unknown: ['?', 'text-saffron-700'] } as const;
 const h = 'text-xs font-semibold uppercase tracking-wide text-ink-muted';
 
-export function SchemeDetail({ lang, r, answers, say, onClose }: Props) {
+export function SchemeDetail({ lang, r, answers, say, onClose, onPrepareCard }: Props) {
   const t = UI[lang];
   const ref = useRef<HTMLDialogElement>(null);
   const e = useMemo(() => explainScheme(r, answers, lang), [r, answers, lang]);
   const name = r.scheme.name[lang];
-  const speech = explanationSpeech(name, e, lang);
+  const speech = explanationSpeech(name, e, lang, r.outcome);
   const v = r.scheme.verification;
   const src = sourceById(v.sourceId);
   const st = r.scheme.state ? stateByCode(r.scheme.state) : undefined;
@@ -85,6 +85,9 @@ export function SchemeDetail({ lang, r, answers, say, onClose }: Props) {
           <a href={r.scheme.applyUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-ink bg-lilac px-4 font-semibold">{t.officialSite} ↗</a>
         </section>
         </div>
+        {onPrepareCard && r.scheme.id === 'nfsa_bihar' && r.outcome !== 'unlikely' && (
+          <button onClick={() => { close(); onPrepareCard(); }} className="rounded-2xl bg-ink py-3.5 font-semibold text-cream">{t.prepareCard} →</button>
+        )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-sand-400 pt-3 text-[11px] text-ink-soft">
           <StatusChip status={v.status} lang={lang} />
           {src && <a className="py-1 underline decoration-dotted" href={src.url} target="_blank" rel="noreferrer">{t.source}: {src.title}</a>}

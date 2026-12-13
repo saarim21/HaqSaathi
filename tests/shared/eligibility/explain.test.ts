@@ -42,7 +42,7 @@ describe('spec 014 AC-20: rules as plain sentences', () => {
 describe('spec 014 AC-21/AC-22: documents, apply route, wording', () => {
   it('speech includes documents and how to apply', () => {
     const e = explainScheme(evaluateScheme(byId('ignwps'), widow), widow, 'hi');
-    const s = explanationSpeech('विधवा पेंशन', e, 'hi');
+    const s = explanationSpeech('विधवा पेंशन', e, 'hi', 'possibly');
     expect(s).toContain('दस्तावेज़ तैयार रखें');
     expect(s).toContain('मृत्यु प्रमाण पत्र');
     expect(s).toContain('आवेदन कैसे करें');
@@ -53,11 +53,43 @@ describe('spec 014 AC-21/AC-22: documents, apply route, wording', () => {
     for (const a of profiles) for (const lang of ['en', 'hi'] as const) {
       for (const r of evaluateAll(a)) {
         const e = explainScheme(r, a, lang);
-        const all = explanationSpeech(r.scheme.name[lang], e, lang) + e.checks.map((c) => c.text).join(' ');
+        const all = explanationSpeech(r.scheme.name[lang], e, lang, r.outcome) + e.checks.map((c) => c.text).join(' ');
         expect(e.documents.length, r.scheme.id).toBeGreaterThan(0);
         expect(all).not.toMatch(/undefined|NaN/);
         for (const bad of ['you are eligible', "you're eligible", 'आप पात्र हैं']) expect(all.toLowerCase()).not.toContain(bad);
       }
     }
+  });
+});
+
+describe('spec 014 AC-27/AC-29: short speech; state is never a condition', () => {
+  it('Karnataka: national ration card shows and says nothing about Bihar', () => {
+    const a: Answers = { state: 'KA', rationCard: 'none' };
+    const r = evaluateAll(a).find((x) => x.scheme.id === 'nfsa')!;
+    for (const lang of ['en', 'hi'] as const) {
+      const e = explainScheme(r, a, lang);
+      const all = [explanationSpeech(r.scheme.name[lang], e, lang, r.outcome), ...e.checks.map((c) => c.text), e.outcomeLine].join(' ');
+      expect(all).not.toMatch(/Bihar|बिहार/);
+    }
+  });
+  it('likely: name, documents, how to apply; no list of conditions', () => {
+    const r = evaluateAll(widow).find((x) => x.outcome === 'likely') ?? evaluateAll(widow)[0];
+    const e = explainScheme(r, widow, 'en');
+    const s = explanationSpeech('X', e, 'en', 'likely');
+    expect(s).toContain('Documents to keep ready');
+    expect(s).toContain('How to apply');
+    expect(s).not.toContain('You can get this if');
+    expect(s).not.toContain(e.gives);
+  });
+  it('possibly: says what it depends on, then documents and how to apply', () => {
+    const e = explainScheme(evaluateScheme(byId('ignwps'), widow), widow, 'en');
+    const s = explanationSpeech('X', e, 'en', 'possibly');
+    expect(s).toContain(e.outcomeLine);
+    expect(s).toContain('How to apply');
+  });
+  it('unlikely: only the reason', () => {
+    const e = explainScheme(evaluateScheme(byId('ignwps'), widow), widow, 'en');
+    const s = explanationSpeech('X', e, 'en', 'unlikely');
+    expect(s).toBe(`X. ${e.outcomeLine}`);
   });
 });

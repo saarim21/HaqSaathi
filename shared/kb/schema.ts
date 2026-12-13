@@ -108,6 +108,8 @@ export const SchemeDef = z.object({
   applyUrl: z.string().url(),
   /** State scheme: only shown when the person chose this state. Absent = central. */
   state: StateCode.optional(),
+  /** Central scheme hidden in these states because the state has its own entry (spec 014 AC-29). Not a condition. */
+  notInStates: z.array(StateCode).optional(),
   /** All must hold. */
   requires: z.array(Rule),
   /** At least one must hold (empty = no such condition). */
