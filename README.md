@@ -22,6 +22,32 @@ Open **http://localhost:3000**. You don't need a `.env` file, API keys or any ot
 - **Guided demo:** a scripted conversation labelled "Simulated input". It works without a mic.
 - **Easy mode:** the **A+** button in the top bar of either screen.
 
+## Walkthrough: meet Sunita
+
+Sunita Devi lives in a village in Gaya district, Bihar, with her husband, two children and her mother-in-law. She reads a little Hindi, uses an Android phone, and would rather talk than type. She opens HaqSaathi, picks **हिंदी**, and sees three choices.
+
+### Choice 1: "Which schemes could I get?"
+Sunita taps **देखें कौन-सी योजनाएँ मिल सकती हैं** (Check which schemes you may get).
+1. HaqSaathi asks one short question at a time, by voice: gender, age, state, category, work, BPL card, income, and a few follow-ups only when they matter. She answers in her own words ("मैं 38 साल की हूँ, बिहार से") or taps a button. "I don't know" is a fine answer.
+2. She gets a list of schemes marked **likely**, **possibly (needs X)** or **probably not**. Each shows its official source and when it was checked. Nothing says "you are eligible": only the official process can confirm that.
+3. She taps a scheme. A popup explains what she would get, each condition checked against her answers, and the documents to keep ready. Read aloud, it stays short: what's still missing, then documents and how to apply.
+4. On the Bihar ration card result she taps **Get help preparing your ration card**, which takes her straight to choice 2.
+
+### Choice 2: "Help me prepare a ration card"
+Sunita taps **शुरू करें** (Start).
+1. HaqSaathi asks: new ration card, or add a name to an existing card? She says "नया राशन कार्ड चाहिए". (Had she asked for a PAN card, it would say that service isn't available yet.)
+2. It asks her district and whether she lives in a village or a town, then about her family: how many people, who they are, names and ages. She can say it all at once ("मैं, पति, दो बच्चे और सास") add details in any order ("सास की उम्र 62 है"), and correct herself naturally ("नहीं नहीं, मेरी उम्र 40 है").
+3. It asks about her category and whether anyone is on another card, then goes through the documents. She only says whether each one is ready; it never asks for an Aadhaar number, OTP or bank details.
+4. Mid-way she asks, "आप मेरी जानकारी का क्या करोगे?" (what will you do with my information?). It answers that her answers stay in this browser, then asks its question again. If she asks something unrelated, it politely says what it can help with.
+5. At the end she checks everything on the review screen and gets an **unofficial preparation draft**, a checklist of missing documents, and **what to do next**: the official portal or RTPS counter, the expected time and the helpline. The screen says clearly that nothing was submitted.
+
+### Choice 3: "Ask Saathi anything"
+The little pixel mascot floats on every screen. Sunita taps it whenever she has a question.
+1. Saathi has three tabs: **Aadhaar** (first), **Ration card** and **Ayushman Vay Vandana (70+)**. She can type, speak, or tap a suggested question.
+2. On the **Aadhaar** tab she asks "मेरे आधार में नाम गलत है" (my name is wrong in Aadhaar). Saathi searches the Aadhaar guide and shows the matching section with its source. On the **Ration card** tab she asks "दूसरे राज्य में राशन ले सकते हैं?" (can I get ration in another state?) and gets the One Nation One Ration Card answer from the ration guide.
+3. With an Anthropic key added (Home → Service status), Saathi asks Claude to write a short answer in her language from those guide sections only, labelled "AI answer" with the sources underneath. Without a key, she sees the guide's own words.
+4. Every answer shows **verified** or **needs official confirmation**. When the guides don't cover a question, Saathi uses the app's checked facts or says it doesn't know yet and gives the helpline. It never makes up an answer.
+
 ## What it does
 
 ### 1. "Check which schemes you may get"
