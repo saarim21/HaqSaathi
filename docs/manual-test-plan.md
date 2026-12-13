@@ -43,6 +43,9 @@ Tester: ______________ Date: ______________ Browser and device: ______________
 | G3c | Reload the page, then tap Remove | Key still there after reload; Remove clears it and listening goes back to browser speech | ☐ | |
 | G3d | With a Sarvam key, UI in English, answer in Tamil | Next reply appears in Tamil, labelled "Machine translated (Sarvam)", spoken by Sarvam's voice; bar shows "Replying in Tamil" | ☐ | |
 | G3e | Tap "Reply in English", answer in Tamil again | Replies stay English; bar offers "Reply in Tamil" | ☐ | |
+| R1 | No key: ask Saathi "mera naam aadhaar mein galat hai" | The name-correction section as written, with its source chip | ☐ | |
+| R2 | Key set: "my address changed, how do I update it", then "what documents for that?" | "AI answer" label, steps, source chips; the follow-up answers about address documents | ☐ | |
+| R3 | "cricket score" | "I don't know" + helpline, no guess | ☐ | |
 | G4 | Open http://localhost:3000/api/health | `{"ok":true}` | ☐ | |
 | G5 | Open http://localhost:3000/review directly | The app loads (not a 404) | ☐ | |
 | G6 | Mode badge (top-left) after tapping शुरू करें | "बिना-की मोड (डिवाइस पर नियम)" / "No-key mode" | ☐ | |
@@ -145,6 +148,9 @@ Tester: ______________ Date: ______________ Browser and device: ______________
 
 | ID | Do this | Expect | Result | Notes |
 |---|---|---|---|---|
+| R1 | P5, `sab hai`, then `galat hai` | "बताइए क्या गलत है। जैसे: 'ज़िला पटना है'…" | ☐ | |
+| R2 | After R1, type `zila Patna hai` | District → Patna, and the review summary is shown again | ☐ | |
+| R3 | At review, tap **हाँ, सही है** | "तैयारी पूरी हुई!… कुछ भी जमा नहीं किया गया है।"; opens the draft | ☐ | |
 | R4 | After completing, type `Sunita ki umar 33 hai` | Age updated and the review reopens (asks to confirm again) | ☐ | |
 | R5 | Draft: tap **सरकारी पोर्टल खोलें ↗** | rconline.bihar.gov.in opens in a **new tab** | ☐ | |
 | R6 | Draft: **पोर्टल साथी** (portal companion) | 6 steps; each shows what the portal asks, a Verified / Needs-confirmation chip, your answers, and a 🔒 "only on the government site" list | ☐ | |

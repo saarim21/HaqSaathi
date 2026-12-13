@@ -7,3 +7,4 @@ server-dist
 .DS_Store
 coverage
 vite.config.ts.timestamp-*
+models

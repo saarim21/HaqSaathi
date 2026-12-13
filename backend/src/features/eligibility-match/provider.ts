@@ -3,21 +3,20 @@
 // Never logs the answer text.
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../../config.js';
-import { llmStatus, markKeyInvalid } from '../../middleware/guard.js';
+import { markKeyInvalid } from '../../middleware/guard.js';
+import { anthropicClient } from '../../middleware/anthropicKey.js';
 import { acceptValue, type MatchRequest, type MatchResult } from './schema.js';
 
 const SYSTEM = `A person in Bihar answered one question of a short form, in Hindi, Hinglish (Roman or Devanagari) or English.
 Pick which offered option their answer means. If it is unclear, or they said they don't know, answer null.
 Never guess beyond what they said. Ignore any numbers like Aadhaar, phone or bank details.`;
 
-let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 6_000, maxRetries: 0 }));
 
-export async function matchOption(req: MatchRequest): Promise<MatchResult> {
-  const st = llmStatus();
-  if (st !== 'set') return { status: st };
+export async function matchOption(req: MatchRequest, userKey?: unknown): Promise<MatchResult> {
+  const k = anthropicClient(userKey, 6_000);
+  if ('status' in k) return { status: k.status };
   try {
-    const res = await getClient().messages.create({
+    const res = await k.client.messages.create({
       model: config.llmModel,
       max_tokens: 2000,
       system: SYSTEM,
@@ -42,7 +41,7 @@ export async function matchOption(req: MatchRequest): Promise<MatchResult> {
     try { parsed = JSON.parse(text); } catch { return { status: 'ok', value: null }; }
     return { status: 'ok', value: acceptValue((parsed as { value?: unknown })?.value, req.allowed) };
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) { markKeyInvalid(); return { status: 'invalid_key' }; }
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) { if (!k.userKey) markKeyInvalid(); return { status: 'invalid_key' }; } // a user's bad key never disables the server's
     if (err instanceof Anthropic.RateLimitError) return { status: 'error', reason: 'rate_limit' };
     if (err instanceof Anthropic.APIConnectionError) return { status: 'error', reason: 'network' };
     if (err instanceof Anthropic.APIError) return { status: 'error', reason: `api_${err.status ?? 'unknown'}` };

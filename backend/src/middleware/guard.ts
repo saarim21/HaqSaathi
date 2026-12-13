@@ -38,7 +38,7 @@ export function takeToken(ip: string, now = Date.now()): boolean {
   return ok;
 }
 
-const LIMITED = new Set(['/api/extract', '/api/eligibility-match', '/api/stt', '/api/voice-reply']);
+const LIMITED = new Set(['/api/extract', '/api/eligibility-match', '/api/stt', '/api/voice-reply', '/api/saathi/ask']);
 export function registerRateLimit(app: FastifyInstance) {
   app.addHook('onRequest', async (req, reply) => {
     if (req.method === 'POST' && LIMITED.has(req.url.split('?')[0]) && !takeToken(req.ip)) {

@@ -40,3 +40,5 @@ Speech-to-text only: replies keep using the phone's own voice.
 
 ## Tests
 - AC-13 Backend: key order, placeholder header, status mapping, env-key cache, rate limit, body limit, nothing sensitive logged. Frontend: engine choice truth table, key store. Live Sarvam audio (eval L02) stays "not run" without a key.
+- AC-22 Sarvam recording stops by itself when the person stops talking: silence detection learns the background level continuously (a low percentile of the last ~3 s), so steady fan/TV/traffic noise doesn't keep it listening. It waits ~1.8 s of silence (3 s in Easy mode, longer after "aur…/and…"); no speech in 6 s → "didn't hear"; hard cap 20 s. Tapping still stops it.
+- AC-23 While Sarvam records, the browser's recogniser (desktop Chrome/Edge) shows a live preview of what it hears; Sarvam's transcript replaces it when ready ("<preview> · Writing it down (Sarvam)…" while uploading). When the preview hears the end of speech, recording stops too. Phones get no preview (two listeners on one mic can break the recording); they still auto-stop by silence.

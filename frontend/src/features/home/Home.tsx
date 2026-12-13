@@ -3,7 +3,8 @@ import type { Language } from '@shared/engine';
 import { UI } from '@frontend/features/i18n/ui';
 import type { ServerConfig } from '@frontend/features/config/useConfig';
 import { Card } from '@frontend/components/ui';
-import { clearSarvamKey, getSarvamKey, setSarvamKey } from '@frontend/features/config/byok';
+import { clearAnthropicKey, clearSarvamKey, getAnthropicKey, getSarvamKey, setAnthropicKey, setSarvamKey } from '@frontend/features/config/byok';
+import { llmRejected } from '@frontend/features/conversation/llmClient';
 import { sarvamOff } from '@frontend/features/voice/sarvam';
 
 const LANGS: Array<{ id: string; label: string; enabled: boolean }> = [
@@ -85,8 +86,10 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
               <span className="flex items-center gap-1">{t.serviceStatus}<span className="transition-transform group-open:rotate-180" aria-hidden>⌄</span></span>
             </summary>
             <ul className="mt-3 space-y-1.5 text-ink-soft">
-              <li className="flex justify-between gap-2"><span>{t.llm}</span><span className="text-ink-muted">{keyLabel(config?.llm.key, !!config?.llm.adapterBuilt)}</span></li>
-              <SarvamKeyRow lang={lang} server={config?.speech.sarvam} />
+              <KeyRow lang={lang} label={t.llm} server={config?.llm.key} off={() => llmRejected} note={t.anthropicNote} placeholder={t.anthropicPlaceholder}
+                store={{ get: getAnthropicKey, set: setAnthropicKey, clear: clearAnthropicKey }} />
+              <KeyRow lang={lang} label={t.sarvam} server={config?.speech.sarvam} off={() => !!sarvamOff()} note={t.sarvamNote} placeholder={t.keyPlaceholder}
+                store={{ get: getSarvamKey, set: setSarvamKey, clear: clearSarvamKey }} />
               <li className="flex justify-between gap-2"><span>{t.wispr}</span><span className="text-ink-muted">{keyLabel(config?.speech.wispr, !!config?.speech.adaptersBuilt)}</span></li>
             </ul>
           </details>
@@ -104,20 +107,21 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
   );
 }
 
-/** Spec 018 AC-10: the user's own Sarvam key. Saved on this device; sent only to this app's /api/stt. */
-function SarvamKeyRow({ lang, server }: { lang: Language; server: 'set' | 'not_set' | 'invalid_key' | undefined }) {
+type KeyStore = { get: () => string | null; set: (v: string) => void; clear: () => void };
+/** The user's own key (Sarvam: spec 018 AC-10; Anthropic: spec 020 AC-1). Saved on this device; sent only to this app's server. */
+function KeyRow({ lang, label, server, off, note, placeholder, store }: { lang: Language; label: string; server: 'set' | 'not_set' | 'invalid_key' | undefined; off: () => boolean; note: string; placeholder: string; store: KeyStore }) {
   const t = UI[lang];
-  const [mine, setMine] = useState(() => !!getSarvamKey());
+  const [mine, setMine] = useState(() => !!store.get());
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const status = sarvamOff() || (!mine && server === 'invalid_key') ? t.sarvamOff : mine ? t.sarvamYourKey : server === 'set' ? t.sarvamServerKey : t.keyNotSet;
-  const save = () => { if (!draft.trim()) return; setSarvamKey(draft); setMine(true); setDraft(''); setEditing(false); };
-  const remove = () => { clearSarvamKey(); setMine(false); setEditing(false); };
+  const status = off() || (!mine && server === 'invalid_key') ? t.sarvamOff : mine ? t.sarvamYourKey : server === 'set' ? t.sarvamServerKey : t.keyNotSet;
+  const save = () => { if (!draft.trim()) return; store.set(draft); setMine(true); setDraft(''); setEditing(false); };
+  const remove = () => { store.clear(); setMine(false); setEditing(false); };
   const link = 'text-xs font-semibold text-brand-700 underline';
   return (
     <li className="flex flex-col gap-2">
       <span className="flex justify-between gap-2">
-        <span>{t.sarvam}</span>
+        <span>{label}</span>
         <span className="flex items-center gap-3 text-ink-muted">
           {status}
           {!editing && <button onClick={() => setEditing(true)} className={link}>{mine ? t.changeKey : t.addKey}</button>}
@@ -126,12 +130,12 @@ function SarvamKeyRow({ lang, server }: { lang: Language; server: 'set' | 'not_s
       </span>
       {editing && (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <input type="password" autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t.keyPlaceholder} aria-label={t.keyPlaceholder}
+          <input type="password" autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label={placeholder}
             className="min-w-0 flex-1 rounded-lg border border-sand-400 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-ink" />
           <button type="submit" className="rounded-lg bg-ink px-3 text-sm font-semibold text-cream">{t.saveKey}</button>
         </form>
       )}
-      {(editing || mine) && <p className="text-xs text-ink-muted">{t.sarvamNote}</p>}
+      {(editing || mine) && <p className="text-xs text-ink-muted">{note}</p>}
     </li>
   );
 }

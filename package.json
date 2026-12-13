@@ -10,7 +10,9 @@
     "start": "node server-dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p backend/tsconfig.json --noEmit",
     "test": "vitest run",
-    "eval": "vitest run tests/eval"
+    "eval": "vitest run tests/eval",
+    "rag:build": "tsc -p backend/tsconfig.json && node server-dist/features/rag/build.js",
+    "rag:model": "node server-dist/features/rag/build.js --model-only"
   },
   "engines": {
     "node": ">=20"
@@ -18,6 +20,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
     "@fastify/static": "8.1.1",
+    "@huggingface/transformers": "4.3.2",
     "fastify": "5.2.1",
     "zod": "3.25.76"
   },

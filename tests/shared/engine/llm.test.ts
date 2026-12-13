@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createSession, dispatch, llmRequest, needsLlm, mergeProposals, startSession, type SessionState } from '@shared/engine';
+import { createSession, dispatch, llmRequest, mergeProposals, startSession, type SessionState } from '@shared/engine';
 
 const NOW = 1_700_000_000_000;
 function at(turns: string[]): SessionState {
@@ -10,13 +10,6 @@ function at(turns: string[]): SessionState {
 const RIDDLE = 'woh jagah jahan buddha ko gyan mila tha';
 
 describe('Live AI: the LLM proposes, the engine disposes', () => {
-  it('asks the LLM only when the rules understood nothing', () => {
-    const s = at(['naya ration card banwana hai']);
-    expect(needsLlm(s, RIDDLE)).toBe(true);
-    expect(needsLlm(s, 'Patna')).toBe(false);
-    expect(needsLlm(s, 'haan')).toBe(false);
-  });
-
   it('applies a valid proposal through the reducer', () => {
     const s = at(['naya ration card banwana hai']);
     const r = dispatch(s, { text: RIDDLE, source: 'typed' }, { now: NOW, proposals: [{ type: 'set_location', district: 'gaya' }] });
@@ -44,10 +37,43 @@ describe('Live AI: the LLM proposes, the engine disposes', () => {
     expect(r.response.text).not.toMatch(/BR-123/);
   });
 
-  it('rule results win on critical fields', () => {
-    const { actions, conflicts } = mergeProposals([{ type: 'set_location', district: 'patna' }], [{ type: 'set_location', district: 'gaya' }]);
-    expect(actions).toEqual([{ type: 'set_location', district: 'patna' }]);
-    expect(conflicts).toEqual(['district']);
+  // Spec 015 AC-33: with a key, Claude's reading leads; the rules fill in when Claude saw nothing.
+  it("Claude's actions replace the rules' data actions; rule bookkeeping stays", () => {
+    const { actions } = mergeProposals([{ type: 'set_location', district: 'patna' }, { type: 'reopen_question', questionId: 'district' }], [{ type: 'set_location', district: 'gaya' }]);
+    expect(actions).toEqual([{ type: 'reopen_question', questionId: 'district' }, { type: 'set_location', district: 'gaya' }]);
+  });
+  it("Claude's district beats the rules' district in a real turn", () => {
+    const s = at(['naya ration card banwana hai']);
+    const r = dispatch(s, { text: 'Patna', source: 'typed' }, { now: NOW, proposals: [{ type: 'set_location', district: 'gaya' }] });
+    expect(r.state.location.district).toBe('gaya');
+  });
+  it("Claude's topic beats the rules' match (the passbook question the rules once read as 'help')", () => {
+    const s = at(['naya ration card banwana hai']);
+    const r = dispatch(s, { text: 'kya karu', source: 'typed' }, { now: NOW, proposals: [], side: 'doc_help', sideDoc: 'bank_passbook' });
+    expect(r.response.text).toMatch(/पासबुक/);
+    expect(r.response.text).not.toMatch(/बटन दबाकर/);
+    expect(r.state.documents.bank_passbook).toBeUndefined();
+  });
+  it('Claude saw nothing → the rules apply', () => {
+    const s = at(['naya ration card banwana hai']);
+    const r = dispatch(s, { text: 'Patna', source: 'typed' }, { now: NOW, proposals: [], side: null });
+    expect(r.state.location.district).toBe('patna');
+  });
+  it('safety answers stay with the rules: an OTP mention gets the privacy answer even if Claude says offtopic', () => {
+    const s = at(['naya ration card banwana hai']);
+    const r = dispatch(s, { text: 'kya OTP dena hoga', source: 'typed' }, { now: NOW, proposals: [], side: 'offtopic' });
+    expect(r.response.text).toMatch(/OTP/);
+  });
+  it("Claude's 'unsupported' intent → the not-available reply, workflow unchanged", () => {
+    const s = startSession(createSession({ sessionId: 'x', language: 'en', mode: 'live', now: NOW })).state;
+    const r = dispatch(s, { text: 'I need a passport', source: 'typed' }, { now: NOW, proposals: [{ type: 'set_intent', workflow: 'unsupported', confidence: 0.9 }] });
+    expect(r.state.workflow).toBeNull();
+    expect(r.response.text).toMatch(/isn't available/);
+  });
+  it('invalid doc_help document from Claude is ignored', () => {
+    const s = at(['naya ration card banwana hai']);
+    const r = dispatch(s, { text: RIDDLE, source: 'typed' }, { now: NOW, proposals: [], side: 'doc_help', sideDoc: 'pan_card' });
+    expect(r.response.text).not.toMatch(/pan/i);
   });
 
   it('hands a side question the LLM classified to Saathi (spec 017); invalid topics are ignored', () => {

@@ -131,6 +131,17 @@ export function docGuide(actions: Action[], state: SessionState, prevQ: string |
 }
 
 /** Short acknowledgement for applied actions, so the user hears what was understood. */
+/** "What if I don't have X?" (AC-32): required or not, and how to get it, from the KB. Records nothing. */
+export function docHelp(docId: string, state: SessionState): { text: string; facts: string[] } {
+  const S = strings(state.language);
+  const d = documentById(docId)!;
+  const label = d.label[state.language];
+  const getIt = d.getIt ? factById(d.getIt) : null;
+  const end = state.language === 'hi' ? '।' : '.';
+  const first = d.requiredWhen === 'always' ? S.docGuide.missing(label) : `${label}: ${d.hint[state.language]}${end}`;
+  return { text: [first, getIt ? getIt.text[state.language].replace(/[.।]?$/, end) : ''].filter(Boolean).join(' '), facts: ['docs_required', ...(getIt ? [getIt.id] : [])] };
+}
+
 export function ackText(actions: Action[], state: SessionState, prevQ: string | null = null, selfCorrected = false): string {
   const lang = state.language;
   const S = strings(lang);
@@ -210,6 +221,21 @@ export function sideAnswer(topic: SideTopic, state: SessionState): { text: strin
       const list = state.members.map((m) => S.recallItem(memberLabel(m, state, lang, false), m.name || S.notYet, m.age === null || m.age === AGE_UNKNOWN ? null : m.age));
       return { text: list.length ? S.recall(list.join(lang === 'hi' ? '; ' : '; ')) : S.recallNone, facts: [] };
     }
+    case 'about': return { text: S.app.about, facts: [] };
+    case 'submit': return { text: S.app.submit, facts: [] };
+    case 'data': return { text: `${S.app.data} ${S.privacy}`, facts: [] };
+    case 'progress': {
+      const order = ['intent', 'jurisdiction', 'household', 'circumstances', 'documents', 'review'] as const;
+      const i = Math.max(order.indexOf(state.stage as (typeof order)[number]), 0);
+      return { text: S.app.progress(S.app.stages[order[i]], order.slice(i + 1).map((st) => S.app.stages[st])), facts: [] };
+    }
+    case 'edit': return { text: S.app.edit, facts: [] };
+    case 'result': return { text: S.app.result, facts: [] };
+    case 'app_cost': return { text: S.app.cost, facts: [] };
+    case 'continue_later': return { text: S.app.later, facts: [] };
+    case 'voice_help': return { text: S.app.voice, facts: [] };
+    case 'language': return { text: S.app.language, facts: [] };
+    case 'doc_help': return { text: '', facts: [] }; // answered by docHelp() with the document
     case 'offtopic': return { text: S.offTopic, facts: [] };
     case 'abuse': return { text: S.abuse, facts: [] };
     case 'repeat': return { text: '', facts: [] };

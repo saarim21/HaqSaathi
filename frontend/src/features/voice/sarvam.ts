@@ -3,13 +3,16 @@
 import type { STTHandlers, STTProvider } from './stt';
 import { pickSTT } from './stt';
 import { webSpeechSTT } from './webspeech';
-import { EASY_SILENCE_MS, SILENCE_MS } from './endpointing';
+import { silenceDelay, voiceDetector } from './endpointing';
 import { getSarvamKey, onSarvamKeyChange } from '@frontend/features/config/byok';
 import { UI } from '@frontend/features/i18n/ui';
 
 const MAX_MS = 20_000; // Sarvam's sync limit is 30 s
 const NO_SPEECH_MS = 6_000;
 const UPLOAD_TIMEOUT_MS = 10_000; // longer than the server's 9 s, so the server always answers first
+// Live preview (AC-23): the browser's recogniser shows what it hears while Sarvam records. Desktop only: on phones
+// two listeners on one mic can starve the recording. shortcut: phones get no preview; a streaming STT would fix that.
+const canPreview = () => typeof navigator !== 'undefined' && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && webSpeechSTT.supported();
 
 // Session state: why Sarvam was turned off, and failures in a row (reset by a success or a new key).
 let off: 'invalid_key' | 'no_credits' | null = null;
@@ -40,9 +43,12 @@ export const sarvamSTT: STTProvider = {
     let timer: ReturnType<typeof setInterval> | undefined;
     const chunks: Blob[] = [];
     let heard = false;
+    let preview = '';
+    let previewStop: (() => void) | null = null;
 
     const release = () => {
       clearInterval(timer);
+      previewStop?.(); previewStop = null;
       stream?.getTracks().forEach((tr) => tr.stop());
       void ctx?.close().catch(() => {});
     };
@@ -69,27 +75,33 @@ export const sarvamSTT: STTProvider = {
       an.fftSize = 1024;
       ctx.createMediaStreamSource(stream).connect(an);
       const buf = new Float32Array(an.fftSize);
-      const started = Date.now();
-      let lastVoice = started;
-      let floor = 0.01;
-      const silenceMs = opts?.easy ? EASY_SILENCE_MS : SILENCE_MS;
+      // Silence detection (AC-22): adapts to steady background noise; waits longer after "aur…" in the preview.
+      const vad = voiceDetector({ noSpeechMs: NO_SPEECH_MS, maxMs: MAX_MS });
       timer = setInterval(() => {
         an.getFloatTimeDomainData(buf);
         const rms = Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length);
-        const now = Date.now();
-        if (now - started < 300) { floor = Math.max(floor, rms); return; }
-        if (rms > Math.max(0.02, floor * 2.5)) { heard = true; lastVoice = now; }
-        if ((heard && now - lastVoice > silenceMs) || (!heard && now - started > NO_SPEECH_MS) || now - started > MAX_MS) stop();
+        if (vad.push(rms, Date.now(), silenceDelay(preview, opts?.easy))) stop();
+        heard = vad.heard || !!preview;
       }, 100);
 
       rec.start();
       h.onStart();
       h.onInterim(t.sarvamListening);
+      if (canPreview()) {
+        // Shown only; Sarvam's transcript replaces it. When the browser hears the person stop, stop recording too.
+        previewStop = webSpeechSTT.listen(lang, {
+          onStart: () => {},
+          onInterim: (x) => { if (!stopped && x.trim()) { preview = x; h.onInterim(x); } },
+          onFinal: (x) => { if (!stopped && x.trim()) { preview = x; h.onInterim(x); } },
+          onError: () => {},
+          onEnd: () => { previewStop = null; if (preview) stop(); },
+        }, opts).stop;
+      }
     })();
 
     const finish = async (audio: Blob) => {
       if (!heard || !audio.size) { h.onError('no_speech'); h.onEnd(); return; }
-      h.onInterim(t.sarvamWorking);
+      h.onInterim(preview ? `${preview} · ${t.sarvamWorking}` : t.sarvamWorking);
       const key = getSarvamKey();
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), UPLOAD_TIMEOUT_MS);

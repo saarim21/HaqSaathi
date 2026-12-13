@@ -1,7 +1,7 @@
 import { resetReplyLang } from '@frontend/features/voice/replyLang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProposals } from './llmClient';
-import { SessionState as SessionStateSchema, createSession, setEasy, dispatch, isUndo, llmRequest, needsLlm, startSession, undoResponse, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
+import { SessionState as SessionStateSchema, createSession, setEasy, dispatch, isUndo, llmRequest, startSession, undoResponse, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
 
 export type Message = { id: string; role: 'user' | 'bot'; text: string; source?: InputSource; facts?: string[]; simulated?: boolean; label?: string; shown?: string };
 
@@ -57,15 +57,16 @@ export function useSession() {
       return resp;
     }
     undoStack.current = [...undoStack.current.slice(-19), s];
-    let llm: { proposals: unknown[]; side: unknown } | null = null;
-    if (s.mode === 'live' && (source === 'voice' || source === 'typed') && needsLlm(s, text)) {
+    let llm: { proposals: unknown[]; side: unknown; sideDoc: unknown } | null = null;
+    // Spec 015 AC-33: with a key, Claude reads every spoken or typed turn first; buttons are exact already.
+    if (s.mode === 'live' && (source === 'voice' || source === 'typed') && text.trim() && !(s.pending === null && s.stage === 'complete')) {
       setThinking(true);
       llm = await fetchProposals(llmRequest(s, text));
       setThinking(false);
       s = stateRef.current;
       if (!s) return null;
     }
-    const r = dispatch(s, { text, source }, { now: Date.now(), proposals: llm?.proposals, side: llm?.side });
+    const r = dispatch(s, { text, source }, { now: Date.now(), proposals: llm?.proposals, side: llm?.side, sideDoc: llm?.sideDoc });
     stateRef.current = r.state;
     setState(r.state);
     setLast(r.response);

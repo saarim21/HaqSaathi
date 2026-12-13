@@ -9,6 +9,7 @@ import { extractRoutes } from './features/extract/route.js';
 import { eligibilityMatchRoutes } from './features/eligibility-match/route.js';
 import { sttRoutes } from './features/stt/route.js';
 import { voiceReplyRoutes } from './features/voice-reply/route.js';
+import { ragRoutes } from './features/rag/route.js';
 
 const app = Fastify(fastifyOptions);
 
@@ -19,6 +20,7 @@ extractRoutes(app);
 eligibilityMatchRoutes(app);
 sttRoutes(app);
 voiceReplyRoutes(app);
+ragRoutes(app);
 await registerStaticSpa(app);
 
 try {

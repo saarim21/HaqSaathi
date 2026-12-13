@@ -1,10 +1,10 @@
 import type { STTError, STTHandlers, STTProvider } from './stt';
-import { alternatives, silenceDelay } from './endpointing';
+import { alternatives, endDelay, silenceDelay } from './endpointing';
 
 // Chrome's SpeechRecognition is server-based: it needs internet. Firefox has none.
 type SR = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
-  onstart: (() => void) | null; onend: (() => void) | null;
+  onstart: (() => void) | null; onend: (() => void) | null; onspeechend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; length: number; [k: number]: { transcript: string } }> }) => void) | null;
   start(): void; stop(): void; abort(): void;
@@ -43,7 +43,11 @@ export const webSpeechSTT: STTProvider = {
     // Nothing said within 8 s: stop, which reports no_speech.
     let silence: ReturnType<typeof setTimeout> | undefined = setTimeout(stop, 8_000);
     const cap = setTimeout(stop, MAX_MS);
+    let lastShown = '';
+    const wait = (ms: number) => { clearTimeout(silence); silence = setTimeout(stop, ms); };
     rec.onstart = () => h.onStart();
+    // Chrome's own end-of-speech signal: stop soon after, so nobody has to tap stop (AC-14).
+    rec.onspeechend = () => { if (lastShown) wait(endDelay(lastShown, !!opts?.easy)); };
     rec.onresult = (e) => {
       const fs: Array<ArrayLike<{ transcript: string }>> = [];
       let interim = '';
@@ -55,8 +59,10 @@ export const webSpeechSTT: STTProvider = {
       const best = fs.map((r) => r[0].transcript).join(' ');
       const shown = `${best} ${interim}`.trim();
       if (interim) h.onInterim(shown);
-      clearTimeout(silence);
-      silence = setTimeout(stop, silenceDelay(shown, !!opts?.easy));
+      // Repeated events with the same text (noise, re-sent finals) don't extend the wait.
+      if (shown === lastShown) return;
+      lastShown = shown;
+      wait(interim ? silenceDelay(shown, !!opts?.easy) : endDelay(shown, !!opts?.easy));
     };
     rec.onerror = (e) => { errored = true; h.onError(mapError(e.error)); };
     rec.onend = () => {
