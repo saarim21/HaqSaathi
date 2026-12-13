@@ -8,7 +8,7 @@ import { cleanUtterance } from './utterance';
 import { normaliseText } from './normalise';
 import { nextQuestion, stageFor } from './planner';
 import { detectIntent, detectScheme } from '../assistant/intents';
-import { ackText, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
+import { ackText, docGuide, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
 export { buildDraft, draftToShortText, draftToText, type Draft } from './draft';
@@ -121,13 +121,16 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
     parts.push(S.addMemberIntro, factById('add_member_route').text[s.language], factById('add_member_other_card').text[s.language]);
     facts.add('add_member_route'); facts.add('add_member_other_card');
   }
-  if (ex.otherService && !handoff) parts.push(S.otherService);
+  if (ex.otherService && !handoff) parts.push(ex.notes.includes('other_ration_service') ? S.otherRationService : S.otherService);
+  if (ex.notes.includes('capability')) parts.push(S.capability);
   if (s.workflow !== prevWorkflow && s.workflow === 'new_ration_card') parts.push(S.ackNewCard);
   if (ex.notes.includes('add_member_declined')) parts.push(S.addMemberDeclined);
 
   const ack = ackText(applied.filter((a) => a.type !== 'change_language' && !(sameName && a.type === 'reopen_question')), s, prevQ, ex.notes.includes('self_corrected'));
   if (same && sameName) parts.push(S.sameName(sameName, relationLabel(same.relation, s.language)));
   if (ack) parts.push(ack);
+  const guide = docGuide(applied, s, prevQ);
+  if (guide) { parts.push(guide.text); guide.facts.forEach((f) => facts.add(f)); }
 
   if (handoff) parts.push(S.askSaathi);
   else if (side && side !== 'repeat') {
@@ -144,7 +147,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const reviewDenied = prevQ === 'review' && ex.deny && applied.length === 0;
   if (reviewDenied) parts.push(S.reviewDenied);
 
-  const understood = applied.length > 0 || !!side || handoff || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more');
+  const understood = applied.length > 0 || !!side || handoff || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more' || n === 'capability');
   const prevAttempts = state.pending?.attempts ?? 0;
   const attempts = !understood && q === prevQ ? prevAttempts + 1 : 0;
   const saidWhy = districtMissing;

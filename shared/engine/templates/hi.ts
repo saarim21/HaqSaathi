@@ -38,6 +38,12 @@ export const hi = {
   },
   summaryLine: (p: { district: string; area: string; count: number; people: string; ready: number; total: number }) =>
     `ज़िला ${p.district}, ${p.area}। परिवार में ${p.count} लोग: ${p.people}। दस्तावेज़: ${p.total} में से ${p.ready} तैयार।`,
+  docGuide: {
+    missing: (label: string) => `${label} आवेदन के लिए ज़रूरी है, आवेदन से पहले इसे बनवाना होगा।`,
+    unsure: (label: string) => `कोई बात नहीं। घर पर देख लें कि ${label} है या नहीं: यह आवेदन के लिए ज़रूरी है।`,
+    onList: 'मैंने इसे आपकी करने वाली सूची में डाल दिया है।',
+    many: (n: number) => `ये ${n} दस्तावेज़ आवेदन के लिए ज़रूरी हैं; ये आपकी करने वाली सूची में हैं।`,
+  },
   ack: {
     district: (d: string) => `ठीक है, ज़िला ${d}`,
     rural: 'ग्रामीण क्षेत्र', urban: 'शहरी क्षेत्र',
@@ -50,6 +56,7 @@ export const hi = {
     nameKept: (who: string, n: string) => `ठीक है, ${who}: नाम ${n} लिखा`,
     category: (c: string) => `वर्ग: ${c}`,
     docs: (n: number) => `${n} दस्तावेज़ दर्ज किए`,
+    doc: (label: string, st: string) => `${label}: ${st === 'available' ? 'तैयार' : st === 'missing' ? 'नहीं है' : 'देखना है'} लिखा`,
   },
   removeVerb: 'हटाएँ',
   keepAll: (n: number) => `सभी ${n} सही हैं`,
@@ -59,7 +66,9 @@ export const hi = {
   unknownDistrict: 'यह ज़िला मुझे बिहार की सूची में नहीं मिला।',
   ageOutOfRange: 'उम्र 0 से 120 के बीच होनी चाहिए।',
   conflict: (field: string, a: string, b: string) => `मुझे ${field} के लिए दो जवाब मिले: ${a} और ${b}। कौन सा सही है?`,
-  otherService: 'माफ़ कीजिए, अभी यह सेवा सिर्फ़ राशन कार्ड के लिए उपलब्ध है।',
+  otherRationService: 'माफ़ कीजिए, मौजूदा राशन कार्ड में बदलाव (कार्ड खोना या सुधार) में अभी मदद नहीं कर सकते। नया राशन कार्ड बनाने की तैयारी, या मौजूदा कार्ड में किसी का नाम जुड़वाने में मदद कर सकते हैं।',
+  capability: 'मैं बिहार में नए राशन कार्ड के आवेदन की तैयारी में कदम-दर-कदम मदद करता हूँ, या मौजूदा कार्ड में किसी का नाम जुड़वाने का तरीका बताता हूँ।',
+  otherService: 'माफ़ कीजिए, यह सेवा यहाँ उपलब्ध नहीं है। हम राशन कार्ड में आपकी मदद कर सकते हैं।',
   greeting: 'नमस्ते!',
   addMemberIntro: 'समझ गया, आप मौजूदा कार्ड में नाम जुड़वाना चाहते हैं।',
   addMemberDeclined: 'ठीक है। ऊपर दिया आधिकारिक रास्ता देखें। नया कार्ड बनवाना हो तो बताइए।',

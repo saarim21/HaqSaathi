@@ -37,7 +37,12 @@ Tester: ______________ Date: ______________ Browser and device: ______________
 |---|---|---|---|---|
 | G1 | Confirm there's no `.env` in the project folder, then run `docker compose up --build` | Builds and starts with no errors; ends with "HaqSaathi on http://0.0.0.0:3000" | ☐ | |
 | G2 | Open http://localhost:3000 | HaqSaathi home screen (cream page, हक़साथी title), not a default server page | ☐ | |
-| G3 | Look at the **Services** card on the home screen | AI (Anthropic), Sarvam and Wispr Flow all show **Key not set** | ☐ | |
+| G3 | Look at the **Services** card on the home screen | AI (Anthropic), Sarvam and Wispr Flow all show **Key not set**; Sarvam has an **Add key** link | ☐ | |
+| G3a | Services → Sarvam → Add key, paste a real Sarvam key, Save; start the chat and speak Hindi | Status shows "Your key"; while listening the bubble says "Listening (Sarvam)…"; the answer is understood | ☐ | needs a real key |
+| G3b | Repeat with a wrong key | First tap: "Sarvam key isn't working. Switching to browser speech."; next tap uses browser speech; Services says "Key not working" | ☐ | |
+| G3c | Reload the page, then tap Remove | Key still there after reload; Remove clears it and listening goes back to browser speech | ☐ | |
+| G3d | With a Sarvam key, UI in English, answer in Tamil | Next reply appears in Tamil, labelled "Machine translated (Sarvam)", spoken by Sarvam's voice; bar shows "Replying in Tamil" | ☐ | |
+| G3e | Tap "Reply in English", answer in Tamil again | Replies stay English; bar offers "Reply in Tamil" | ☐ | |
 | G4 | Open http://localhost:3000/api/health | `{"ok":true}` | ☐ | |
 | G5 | Open http://localhost:3000/review directly | The app loads (not a 404) | ☐ | |
 | G6 | Mode badge (top-left) after tapping शुरू करें | "बिना-की मोड (डिवाइस पर नियम)" / "No-key mode" | ☐ | |
@@ -140,9 +145,6 @@ Tester: ______________ Date: ______________ Browser and device: ______________
 
 | ID | Do this | Expect | Result | Notes |
 |---|---|---|---|---|
-| R1 | P5, `sab hai`, then `galat hai` | "बताइए क्या गलत है। जैसे: 'ज़िला पटना है'…" | ☐ | |
-| R2 | After R1, type `zila Patna hai` | District → Patna, and the review summary is shown again | ☐ | |
-| R3 | At review, tap **हाँ, सही है** | "तैयारी पूरी हुई!… कुछ भी जमा नहीं किया गया है।"; opens the draft | ☐ | |
 | R4 | After completing, type `Sunita ki umar 33 hai` | Age updated and the review reopens (asks to confirm again) | ☐ | |
 | R5 | Draft: tap **सरकारी पोर्टल खोलें ↗** | rconline.bihar.gov.in opens in a **new tab** | ☐ | |
 | R6 | Draft: **पोर्टल साथी** (portal companion) | 6 steps; each shows what the portal asks, a Verified / Needs-confirmation chip, your answers, and a 🔒 "only on the government site" list | ☐ | |

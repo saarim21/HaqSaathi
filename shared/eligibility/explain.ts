@@ -115,18 +115,16 @@ export function explainScheme(result: SchemeResult, answers: Answers, lang: Lang
   };
 }
 
-/** One flowing script for text-to-speech: outcome, benefit, conditions, documents, where to apply. */
-export function explanationSpeech(name: string, e: Explanation, lang: Lang): string {
+/** What is read aloud (spec 014 AC-27): short. Likely → documents and how to apply; possibly → what it depends on,
+ * then documents and how to apply; unlikely → only why. The popup still shows everything. */
+export function explanationSpeech(name: string, e: Explanation, lang: Lang, outcome: SchemeResult['outcome']): string {
   const hi = lang === 'hi';
   const end = (x: string) => (/[.।?!]$/.test(x) ? x : `${x}.`);
-  const parts = [`${name}.`, e.outcomeLine, end(e.gives)];
-  const conds = e.checks.map((c) => c.text);
-  if (e.anyOf.length) conds.push((hi ? 'और इनमें से कम से कम एक: ' : 'and at least one of: ') + or(e.anyOf.map((c) => c.text), lang));
-  if (conds.length) parts.push(`${hi ? 'यह आपको मिल सकता है अगर' : 'You can get this if'}: ${conds.join('; ')}.`);
-  if (e.note) parts.push(end(e.note));
+  const parts = [`${name}.`];
+  if (outcome !== 'likely') parts.push(e.outcomeLine);
+  if (outcome === 'unlikely') return parts.join(' ');
   parts.push(`${hi ? 'ये दस्तावेज़ तैयार रखें' : 'Documents to keep ready'}: ${e.documents.join(', ')}.`);
   if (e.docsUnverified) parts.push(hi ? 'यह सूची सरकारी पुष्टि माँगती है।' : 'This list needs official confirmation.');
   parts.push(`${hi ? 'आवेदन कैसे करें' : 'How to apply'}: ${end(e.howToApply)}`);
   return parts.join(' ');
 }
-

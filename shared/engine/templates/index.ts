@@ -112,6 +112,24 @@ export function reviewSummary(state: SessionState): string {
   });
 }
 
+/** Spec 004 AC-6..9: a "no" / "don't know" for a document gets guidance, not just the next question. */
+export function docGuide(actions: Action[], state: SessionState, prevQ: string | null): { text: string; facts: string[] } | null {
+  if (!prevQ?.startsWith('doc:') || state.workflow !== 'new_ration_card') return null;
+  const S = strings(state.language);
+  const lacking = actions.flatMap((a) => (a.type === 'set_document_status' && a.status !== 'available' ? [a] : []));
+  if (!lacking.length) return null;
+  const ids = new Set(lacking.map((a) => a.docId));
+  if (ids.size > 1) return { text: S.docGuide.many(ids.size), facts: ['docs_required'] };
+  const { docId, status } = lacking[0];
+  const d = documentById(docId)!;
+  const label = d.label[state.language];
+  const getIt = status === 'missing' && d.getIt ? factById(d.getIt) : null;
+  const end = state.language === 'hi' ? '।' : '.';
+  const text = [status === 'missing' ? S.docGuide.missing(label) : S.docGuide.unsure(label),
+    getIt ? getIt.text[state.language].replace(/[.।]?$/, end) : '', S.docGuide.onList].filter(Boolean).join(' ');
+  return { text, facts: ['docs_required', ...(getIt ? [getIt.id] : [])] };
+}
+
 /** Short acknowledgement for applied actions, so the user hears what was understood. */
 export function ackText(actions: Action[], state: SessionState, prevQ: string | null = null, selfCorrected = false): string {
   const lang = state.language;
@@ -138,6 +156,11 @@ export function ackText(actions: Action[], state: SessionState, prevQ: string | 
   if (added.length) parts.push(S.ack.added(added.map((a) => relationLabel((a as { relation: Relation }).relation, lang)).join(', ')));
   const docs = new Set(actions.flatMap((a) => (a.type === 'set_document_status' ? [a.docId] : []))).size;
   if (docs > 1) parts.push(S.ack.docs(docs));
+  // AC-29: a document changed while another one is asked ("sorry, I do have the passbook") is named.
+  const single = docs === 1 ? actions.find((a): a is Extract<Action, { type: 'set_document_status' }> => a.type === 'set_document_status') : undefined;
+  if (single && prevQ !== `doc:${single.docId}` && (single.status === 'available' || !prevQ?.startsWith('doc:'))) {
+    parts.push(S.ack.doc(documentById(single.docId)!.label[lang], single.status));
+  }
   if (actions.some((a) => a.type === 'confirm_review')) return '';
   return parts.length ? parts.join(lang === 'hi' ? '। ' : '. ') + (lang === 'hi' ? '।' : '.') : '';
 }

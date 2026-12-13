@@ -31,6 +31,8 @@ export const DocumentDef = z.object({
   requiredWhen: z.enum(['always', 'category_not_general']),
   /** Part of the single merged self-attested PDF upload on the portal. */
   partOfMergedPdf: z.boolean(),
+  /** Fact id: how to get this document if the user doesn't have it (spec 004 AC-6). */
+  getIt: z.string().optional(),
   verification: Verification,
 });
 export type DocumentDef = z.infer<typeof DocumentDef>;
@@ -106,6 +108,8 @@ export const SchemeDef = z.object({
   applyUrl: z.string().url(),
   /** State scheme: only shown when the person chose this state. Absent = central. */
   state: StateCode.optional(),
+  /** Central scheme hidden in these states because the state has its own entry (spec 014 AC-29). Not a condition. */
+  notInStates: z.array(StateCode).optional(),
   /** All must hold. */
   requires: z.array(Rule),
   /** At least one must hold (empty = no such condition). */

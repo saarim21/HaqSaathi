@@ -16,7 +16,8 @@ Guide a household through one question at a time, from welcome to a complete dra
 - AC-3 A side question is answered from the KB only, then the flow resumes at the pending question.
 - AC-4 Two unclear answers in a row show answer buttons and the typing box.
 - AC-5 A greeting alone gets a greeting reply, not "did not understand"; "hi" inside a sentence is not a greeting.
-- AC-6 Another government service (e.g. PAN card) gets a refusal; flow and data are unchanged.
+- AC-6 Another government service (e.g. PAN card) gets a refusal; flow and data are unchanged. The reply says the service isn't available and offers the ration card service.
+- AC-6a Before a workflow is chosen, any mention of Aadhaar without "ration" ("aadhaar card banwana hai", "I want to make aadhar card") is another service, never a new ration card. Later in the flow, Aadhaar mentions (documents, members) are unaffected.
 - AC-7 Language change only switches `state.language`; the next render uses the other template set (ADR-008).
 - AC-8 Add-member intent gets guidance, then offers a switch to the new-card flow; declining gives a short reply.
 

@@ -7,6 +7,8 @@ import { healthRoutes } from './features/health/route.js';
 import { configRoutes } from './features/config/route.js';
 import { extractRoutes } from './features/extract/route.js';
 import { eligibilityMatchRoutes } from './features/eligibility-match/route.js';
+import { sttRoutes } from './features/stt/route.js';
+import { voiceReplyRoutes } from './features/voice-reply/route.js';
 
 const app = Fastify(fastifyOptions);
 
@@ -15,6 +17,8 @@ healthRoutes(app);
 configRoutes(app);
 extractRoutes(app);
 eligibilityMatchRoutes(app);
+sttRoutes(app);
+voiceReplyRoutes(app);
 await registerStaticSpa(app);
 
 try {

@@ -39,6 +39,12 @@ Mentors will use the app themselves, off-script, with real speech. Every messy-s
 - AC-19 Server LLM timeout (6 s, no retry) is shorter than the browser's (8 s). The extract tool is forced.
 - AC-20 A rejected key is cached for 5 minutes; the badge shows the key was rejected and the app runs on rules.
 - AC-21 `/api/*` is rate-limited per IP; a 429 falls back to rules.
+- AC-24 Stay on purpose: at the opening question, any request that isn't for a ration card ("mujhe ghar chahiye", "open a bank account") is refused politely and the ration card service is offered; a request to change an existing card (lost card, wrong name on card) gets its own refusal; "what can you do" explains the purpose. Mid-flow, requests for another service are refused and the current question is repeated; nothing is extracted from them.
+- AC-25 English and Hindi negation order: "X nahi" negates X (Hindi), "not X" negates X (English). "town not a village" is urban; "42 not 40" keeps 42; "Sunita nahi Sita" keeps Sita.
+- AC-26 A correction of an earlier answer ("Patna district actually, not Gaya", "not Gaya, Patna") changes that answer only; its "no" is not taken as the answer to the current question.
+- AC-27 A possessive between a number and a relation ("we are 5, my mother") is not a count of that relation.
+- AC-28 At a name question, "I am 42" updates the applicant's age, and a reply about which children there are ("beta nahi hai, sirf ek beti hai") corrects the members list; neither is ever stored as a name.
+- AC-29 A document status changed while another document is asked ("sorry, I do have the bank passbook") is acknowledged by name.
 - AC-22 A React error boundary shows "Something went wrong — Start again"; a corrupt saved session is discarded.
 
 ### Proof

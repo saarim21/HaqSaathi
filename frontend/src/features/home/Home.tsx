@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Language } from '@shared/engine';
 import { UI } from '@frontend/features/i18n/ui';
 import type { ServerConfig } from '@frontend/features/config/useConfig';
 import { Card } from '@frontend/components/ui';
+import { clearSarvamKey, getSarvamKey, setSarvamKey } from '@frontend/features/config/byok';
+import { sarvamOff } from '@frontend/features/voice/sarvam';
 
 const LANGS: Array<{ id: string; label: string; enabled: boolean }> = [
   { id: 'hi', label: 'हिंदी', enabled: true },
@@ -84,7 +86,7 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
             </summary>
             <ul className="mt-3 space-y-1.5 text-ink-soft">
               <li className="flex justify-between gap-2"><span>{t.llm}</span><span className="text-ink-muted">{keyLabel(config?.llm.key, !!config?.llm.adapterBuilt)}</span></li>
-              <li className="flex justify-between gap-2"><span>{t.sarvam}</span><span className="text-ink-muted">{keyLabel(config?.speech.sarvam, !!config?.speech.adaptersBuilt)}</span></li>
+              <SarvamKeyRow lang={lang} server={config?.speech.sarvam} />
               <li className="flex justify-between gap-2"><span>{t.wispr}</span><span className="text-ink-muted">{keyLabel(config?.speech.wispr, !!config?.speech.adaptersBuilt)}</span></li>
             </ul>
           </details>
@@ -99,5 +101,37 @@ export function Home({ lang, setLang, onSchemes, onStart, onDemo, onContinue, co
         ))}
       </footer>
     </div>
+  );
+}
+
+/** Spec 018 AC-10: the user's own Sarvam key. Saved on this device; sent only to this app's /api/stt. */
+function SarvamKeyRow({ lang, server }: { lang: Language; server: 'set' | 'not_set' | 'invalid_key' | undefined }) {
+  const t = UI[lang];
+  const [mine, setMine] = useState(() => !!getSarvamKey());
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const status = sarvamOff() || (!mine && server === 'invalid_key') ? t.sarvamOff : mine ? t.sarvamYourKey : server === 'set' ? t.sarvamServerKey : t.keyNotSet;
+  const save = () => { if (!draft.trim()) return; setSarvamKey(draft); setMine(true); setDraft(''); setEditing(false); };
+  const remove = () => { clearSarvamKey(); setMine(false); setEditing(false); };
+  const link = 'text-xs font-semibold text-brand-700 underline';
+  return (
+    <li className="flex flex-col gap-2">
+      <span className="flex justify-between gap-2">
+        <span>{t.sarvam}</span>
+        <span className="flex items-center gap-3 text-ink-muted">
+          {status}
+          {!editing && <button onClick={() => setEditing(true)} className={link}>{mine ? t.changeKey : t.addKey}</button>}
+          {mine && !editing && <button onClick={remove} className={link}>{t.removeKey}</button>}
+        </span>
+      </span>
+      {editing && (
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input type="password" autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t.keyPlaceholder} aria-label={t.keyPlaceholder}
+            className="min-w-0 flex-1 rounded-lg border border-sand-400 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-ink" />
+          <button type="submit" className="rounded-lg bg-ink px-3 text-sm font-semibold text-cream">{t.saveKey}</button>
+        </form>
+      )}
+      {(editing || mine) && <p className="text-xs text-ink-muted">{t.sarvamNote}</p>}
+    </li>
   );
 }

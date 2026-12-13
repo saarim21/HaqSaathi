@@ -22,12 +22,14 @@ export const config = {
 };
 
 /** Public status only: never returns key values. */
-export function publicConfig(key: 'set' | 'not_set' | 'invalid_key' = config.keys.anthropic) {
+export function publicConfig(key: 'set' | 'not_set' | 'invalid_key' = config.keys.anthropic, sarvam: 'set' | 'not_set' | 'invalid_key' = config.keys.sarvam) {
   return {
     llm: { provider: config.llmProvider, key, adapterBuilt: config.llmProvider === 'anthropic' },
     speech: {
       provider: config.speechProvider,
-      sarvam: config.keys.sarvam,
+      sarvam,
+      /** Spec 018: Sarvam speech-to-text is built; users may also bring their own key. */
+      sarvamBuilt: true,
       wispr: config.keys.wispr,
       adaptersBuilt: false,
     },

@@ -1,8 +1,9 @@
+import { resetReplyLang } from '@frontend/features/voice/replyLang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProposals } from './llmClient';
 import { SessionState as SessionStateSchema, createSession, setEasy, dispatch, isUndo, llmRequest, needsLlm, startSession, undoResponse, type EngineResponse, type InputSource, type Language, type Mode, type SessionState } from '@shared/engine';
 
-export type Message = { id: string; role: 'user' | 'bot'; text: string; source?: InputSource; facts?: string[]; simulated?: boolean; label?: string };
+export type Message = { id: string; role: 'user' | 'bot'; text: string; source?: InputSource; facts?: string[]; simulated?: boolean; label?: string; shown?: string };
 
 type Persisted = { state: SessionState; messages: Message[]; last: EngineResponse | null };
 const KEY = 'haqsaathi.session.v1';
@@ -76,7 +77,7 @@ export function useSession() {
     return r.response;
   }, []);
 
-  const reset = useCallback(() => { undoStack.current = []; setState(null); setMessages([]); setLast(null); save(null); }, []);
+  const reset = useCallback(() => { resetReplyLang(); undoStack.current = []; setState(null); setMessages([]); setLast(null); save(null); }, []);
 
   /** Easy mode toggled mid-session: through the reducer, takes effect from the next question. */
   const setEasyMode = useCallback((on: boolean) => {
@@ -86,5 +87,11 @@ export function useSession() {
     stateRef.current = next; setState(next);
   }, []);
 
-  return { state, messages, last, start, send, reset, thinking, setEasyMode };
+  /** Show a bot reply in the spoken language (spec 018 AC-19); the original stays in text for the engine and Replay. */
+  const setShown = useCallback((text: string, shown: string) => setMessages((ms) => {
+    const i = ms.map((m) => m.role === 'bot' && m.text === text).lastIndexOf(true);
+    return i < 0 ? ms : ms.map((m, k) => (k === i ? { ...m, shown } : m));
+  }), []);
+
+  return { state, messages, last, start, send, reset, thinking, setEasyMode, setShown };
 }

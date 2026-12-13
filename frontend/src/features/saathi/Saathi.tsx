@@ -4,8 +4,9 @@ import type { Language, SessionState } from '@shared/engine';
 import { answerQuestion, SUGGESTED, type Answer, type Scheme } from '@shared/assistant';
 import { StatusChip } from '@frontend/components/ui';
 import { UI } from '@frontend/features/i18n/ui';
-import { webSpeechSTT } from '@frontend/features/voice/webspeech';
-import { speak, stopSpeaking, stopSpeakingAndWait, holdSpeech } from '@frontend/features/voice/tts';
+import { activeSTT } from '@frontend/features/voice/sarvam';
+import { speak, playClip, stopSpeaking, stopSpeakingAndWait, holdSpeech } from '@frontend/features/voice/tts';
+import { localise, noteDetected, replyTarget } from '@frontend/features/voice/replyLang';
 import { SaathiSprite, type SaathiMood } from './SaathiSprite';
 
 type Props = {
@@ -45,17 +46,21 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     if (open && !d.open) d.showModal(); else if (!open && d.open) d.close();
   }, [open]);
 
+  const [shown, setShown] = useState<string | null>(null); // the answer in the spoken language (spec 018 AC-19)
   const talk = async (text: string) => {
+    const to = replyTarget();
+    const x = to ? await localise(text, lang, to, !muted) : null;
+    if (x) setShown(x.text);
     if (muted) { setMood('happy'); return; }
     setMood('speaking');
-    await speak(text, lang);
+    if (x?.audio) await playClip(x.audio); else await speak(text, lang);
     setMood((m) => (m === 'speaking' ? 'happy' : m));
   };
 
   const ask_ = (text: string, opts: { scheme?: Scheme } = {}) => {
     const clean = text.trim(); if (!clean) return;
     onActivate(); stopSpeaking();
-    setQ(clean); setMood('thinking');
+    setQ(clean); setMood('thinking'); setShown(null);
     const a = answerQuestion(clean, { lang, scheme: opts.scheme ?? scheme, district: session?.location.district ?? null, session: session ?? undefined });
     if (a.scheme) setScheme(a.scheme);
     setAnswer(a);
@@ -77,10 +82,10 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     holdSpeech(true);
     await stopSpeakingAndWait();
     setMood('listening');
-    listenRef.current = webSpeechSTT.listen(lang, {
+    listenRef.current = activeSTT().listen(lang, {
       onStart: () => setMood('listening'),
       onInterim: (x) => setInterim(x),
-      onFinal: (x) => { holdSpeech(false); setInterim(''); ask_(x); },
+      onFinal: (x, _alts, info) => { holdSpeech(false); setInterim(''); noteDetected(info?.detected); ask_(x); },
       onError: () => { holdSpeech(false); setInterim(''); setMood('idle'); },
       onEnd: () => { holdSpeech(false); setMood((m) => (m === 'listening' ? 'idle' : m)); },
     }, { easy });
@@ -127,7 +132,8 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
             {answer && (
               <div className="rounded-2xl border border-sand-400 p-3" aria-live="polite">
                 <p className="text-xs font-semibold text-ink-muted">“{q}”</p>
-                <p className="mt-1 text-base leading-relaxed">{answer.text}</p>
+                <p className="mt-1 text-base leading-relaxed">{shown ?? answer.text}</p>
+                {shown && <p className="mt-1 text-[11px] opacity-70">🌐 {t.machineTranslated}</p>}
                 {answer.facts.length > 0 && (
                   <div className="mt-2 flex flex-col gap-1">
                     {answer.facts.map((f) => (

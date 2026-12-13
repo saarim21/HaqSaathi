@@ -471,6 +471,9 @@ WISPR_API_KEY=your_wispr_api_key_here
 | 2026-12-12 | Saathi assistant (spec 017) | `shared/assistant/` (intents, scheme detection, KB-only answers); `shared/kb/faq.ts` (ration + Ayushman Vay Vandana facts with status); chat hands factual questions to Saathi (`askSaathi`); pixel mascot with mood states; WhatsApp share removed; no new env vars or routes |
 | 2026-12-12 | Saathi: location removed | No geolocation, Maps links or coordinate tables; near-me answers use KB office types and a said/known district |
 | 2026-12-12 | Saathi: NFSA Mera Ration FAQ | 4 verified facts from the official NFSA PDF (Mera Ration app, One Nation One Ration Card, entitlement in app, grievance in app); intents `mera_ration`, `onorc`; 2 new chips; refusal phrases skip a field (spec 015 AC-13a) |
+| 2026-12-13 | Sarvam speech-to-text, bring your own key (spec 018) | `POST /api/stt` proxies audio to Sarvam `saaras:v4` (key: user's `x-sarvam-key` → `SARVAM_API_KEY`); `frontend/src/features/voice/sarvam.ts` records with MediaRecorder, stops on silence; Web Speech stays the fallback; key in `localStorage`; nothing stored or logged; no new env vars |
+| 2026-12-13 | Sarvam: any Indian language (spec 018 AC-14..18) | `/api/stt` runs `mode=translate` (auto-detect → English) and chosen-language `transcribe` in parallel; order by detected language; chat picks via `bestAlternative`; "Translated from X" note; a number before a relation ("two children") no longer sets the family total |
+| 2026-12-13 | Sarvam: reply in the spoken language (spec 018 AC-18..22) | `POST /api/voice-reply` (translate `mayura:v1` → TTS `bulbul:v3` mp3); sticky per session with a manual switch bar; bubbles show only the translation, labelled; any failure falls back to the original reply and the phone voice |
 
 ---
 To update, run `/planfirst` again.

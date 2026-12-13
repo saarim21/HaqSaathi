@@ -67,7 +67,7 @@ describe.each([1, 2, 3, 4, 5])('stress, seed %i', (seed) => {
       expect(questionFor(field).text.en.length).toBeGreaterThan(0);
       for (const res of evaluateAll(answers)) {
         for (const lang of ['hi', 'en'] as const) {
-          const speech = explanationSpeech(res.scheme.name[lang], explainScheme(res, answers, lang), lang);
+          const speech = explanationSpeech(res.scheme.name[lang], explainScheme(res, answers, lang), lang, res.outcome);
           for (const f of FORBIDDEN) expect(speech).not.toMatch(f);
         }
       }

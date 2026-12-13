@@ -120,9 +120,17 @@ All optional. To set any, copy `.env.example` to `.env`. Empty values, and value
 | `LLM_PROVIDER` | `anthropic` | LLM adapter for Live AI |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model for Live AI |
 | `ANTHROPIC_API_KEY` | empty | Turns on Live AI |
-| `SPEECH_PROVIDER` | `browser` | Only `browser` (Web Speech) is implemented |
-| `SARVAM_API_KEY` | empty | Read and reported only; no adapter yet |
+| `SPEECH_PROVIDER` | `browser` | Reported only; the engine is chosen by key (see below) |
+| `SARVAM_API_KEY` | empty | Server default for Sarvam speech-to-text; users can also add their own key in the app |
 | `WISPR_API_KEY` | empty | Read and reported only; no adapter yet |
+
+### Sarvam speech-to-text (bring your own key)
+
+Listening uses the browser's Web Speech by default. With a Sarvam key, it uses [Sarvam](https://docs.sarvam.ai) speech-to-text (`saaras:v4`) instead, which is built for Indian languages. Order: a key the user adds in the app (Home → Services → Sarvam → Add key) → the server's `SARVAM_API_KEY` → Web Speech. A user's key is saved only on their device (`localStorage`) and sent only to this app's `/api/stt`, which passes it to Sarvam; the server never stores or logs the key, the audio or the transcript. If the key is rejected or out of credits, or Sarvam fails twice in a row, the app goes back to Web Speech for the session. Replies are still spoken by the phone's own voice.
+
+**Any Indian language:** with a Sarvam key, each answer is sent to Sarvam twice in parallel: once translated to English with the spoken language auto-detected (`mode=translate`), and once transcribed in the language you chose (the fallback). If you spoke Hindi or English the transcript comes first; for any other language (Tamil, Telugu, …) the English translation comes first, and the chat keeps whichever it understands best. When a translation is used, your message shows "Translated from Tamil (Sarvam)". Two calls per answer means roughly double the Sarvam cost (about ₹0.08 for a 5-second answer).
+
+**Replies in your language:** the first time Sarvam hears Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu, replies switch to that language and stay there: each reply is machine-translated by Sarvam (`mayura:v1`) and spoken with Sarvam's voice (`bulbul:v3`), labelled "Machine translated (Sarvam)". A bar above the input lets you switch back to Hindi/English (or forward again). Buttons and screens stay in Hindi/English. If translation fails, the original reply is shown and spoken as before. This adds a translate and a voice call per reply on your key. See `docs/specs/018-sarvam-byok/spec.md`.
 
 ## Sources
 

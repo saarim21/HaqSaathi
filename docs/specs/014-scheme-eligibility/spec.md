@@ -43,6 +43,9 @@ A short, voice-first questionnaire that tells a household which schemes they are
 - AC-24 Two options with no correction ask "Did you mean X or Y?" and record nothing.
 - AC-25 Voice commands back / repeat / skip / start over work in Hindi and English.
 - AC-26 One sentence can fill several questions from strong signals; answers persist across refresh.
+- AC-27 The scheme popup speaks only: the scheme name; then likely → documents + how to apply; possibly → "You may be eligible. It depends on: …" (only the unanswered or official checks), then documents + how to apply; unlikely → only the reason. The screen still shows everything.
+- AC-28 The Bihar ration card popup (not unlikely) has a "Get help preparing your ration card →" button that opens the ration card preparation flow.
+- AC-29 A scheme's state only decides whether it is listed (`state`, `notInStates`); it is never shown or spoken as a condition. Bihar users see only the Bihar ration card; other states see the national one.
 
 ## Schemes
 v2 adds ~18 central and 2–3 state schemes per covered state, researched by web search at build time; each is verified (official page read) or labelled "Needs official confirmation". Full list: `shared/kb/schemes/`. As built: 31 schemes, 13 verified (PM Ujjwala, the three NSAP pensions, PM-KISAN, Vay Vandana, PM-SYM, APY, PM Vishwakarma, PM SVANidhi, Stand-Up India, PMAY-U 2.0, Ladki Bahin); the others are unverified.

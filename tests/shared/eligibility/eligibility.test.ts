@@ -203,8 +203,11 @@ describe('spec 014 v2: real schemes', () => {
     expect(r.scheme.note?.en).toMatch(/adult woman in your household/);
   });
   it('Bihar gets its own ration card entry, not the generic one', () => {
-    expect(out({ state: 'BR', rationCard: 'none' }, 'nfsa')).toBe('unlikely');
+    // AC-29: the state only decides listing; Bihar sees only its own entry, never "unlikely because not Bihar".
+    expect(evaluateAll({ state: 'BR', rationCard: 'none' }).map((r) => r.scheme.id)).not.toContain('nfsa');
+    expect(evaluateAll({ state: 'BR', rationCard: 'none' }).map((r) => r.scheme.id)).toContain('nfsa_bihar');
     expect(out({ state: 'KL', rationCard: 'none' }, 'nfsa')).toBe('possibly');
+    expect(evaluateAll({ rationCard: 'none' }).map((r) => r.scheme.id)).toContain('nfsa'); // state unknown: still listed
   });
   it('Karnataka schemes hidden for Bihar; all five covered states have schemes', () => {
     expect(evaluateAll({ state: 'BR' }).some((r) => r.scheme.state === 'KA')).toBe(false);

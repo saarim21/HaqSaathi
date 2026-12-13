@@ -1,11 +1,11 @@
 // Push-to-talk mic state machine (ADR-007).
 export type MicState =
   | 'idle' | 'requesting_permission' | 'listening' | 'processing' | 'speaking'
-  | 'error_permission_denied' | 'error_network' | 'error_no_speech' | 'error_unsupported';
+  | 'error_permission_denied' | 'error_network' | 'error_no_speech' | 'error_unsupported' | 'error_provider';
 
 export type MicEvent =
   | { type: 'TAP' } | { type: 'STARTED' } | { type: 'FINAL' } | { type: 'PROCESSED'; willSpeak: boolean }
-  | { type: 'SPOKEN' } | { type: 'ERROR'; error: 'permission_denied' | 'network' | 'no_speech' | 'unsupported' | 'other' | 'aborted' }
+  | { type: 'SPOKEN' } | { type: 'ERROR'; error: 'permission_denied' | 'network' | 'no_speech' | 'unsupported' | 'provider' | 'other' | 'aborted' }
   | { type: 'END' } | { type: 'RESET' };
 
 export function micReducer(s: MicState, e: MicEvent): MicState {
@@ -22,6 +22,7 @@ export function micReducer(s: MicState, e: MicEvent): MicState {
       if (e.error === 'network') return 'error_network';
       if (e.error === 'no_speech') return 'error_no_speech';
       if (e.error === 'unsupported') return 'error_unsupported';
+      if (e.error === 'provider') return 'error_provider';
       if (e.error === 'aborted') return 'idle';
       return 'error_no_speech';
     case 'END': return s === 'listening' || s === 'requesting_permission' ? 'idle' : s;

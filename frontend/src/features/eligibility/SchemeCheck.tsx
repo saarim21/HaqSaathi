@@ -219,7 +219,7 @@ function Results({ lang, say, answers, results, onBack, onRestart, onPrepareCard
         <button onClick={onBack} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">← {t.back}</button>
         <button onClick={onRestart} className="min-h-[44px] rounded-lg border border-sand-400 px-3 text-sm font-semibold">↺ {t.startAgain}</button>
       </div>
-      {open && <SchemeDetail lang={lang} r={open} answers={answers} say={say} onClose={() => setOpen(null)} />}
+      {open && <SchemeDetail lang={lang} r={open} answers={answers} say={say} onClose={() => setOpen(null)} onPrepareCard={onPrepareCard} />}
     </div>
   );
 }

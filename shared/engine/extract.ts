@@ -41,7 +41,19 @@ function phraseHits<T>(toks: string[], phrases: Array<[string, T]>): Hit<T>[] {
 
 const hasPhrase = (norm: string, phrase: string) => ` ${norm} `.includes(` ${phrase} `);
 /** "Gaya nahi, Patna": a value immediately followed by a negation is being rejected. */
-const negatedAfter = (toks: string[], end: number) => L.NEGATE.has(toks[end + 1] ?? '');
+const ARTICLES = new Set(['a', 'an', 'the']);
+/** Hindi "X nahi" negates the word before it; English "not X" negates the word after it (spec 015 AC-25). */
+const negatedAfter = (toks: string[], end: number, start = end) => {
+  const next = toks[end + 1] ?? '';
+  if (L.NEGATE.has(next) && next !== 'not' && next !== 'no') return true; // English "no"/"not" never negate the word before
+  const p1 = toks[start - 1] ?? '';
+  return p1 === 'not' || (ARTICLES.has(p1) && toks[start - 2] === 'not');
+};
+const POSSESSIVE = lex(['my', 'our', 'his', 'her', 'their', 'mera', 'meri', 'mere', 'hamara', 'hamari', 'hamare', 'मेरा', 'मेरी', 'मेरे', 'हमारा', 'हमारी', 'हमारे']);
+const ONLY = lex(['sirf', 'only', 'bas', 'keval', 'kewal', 'सिर्फ़', 'सिर्फ', 'बस', 'केवल']);
+const I_AM = lex(['am', 'hoon', 'hun', 'hu', 'हूं', 'हूँ', 'हु']);
+const SELF_SUBJECT = lex(['i', 'main', 'mai', 'मैं', 'में']);
+const CHILD_RELS = new Set(['child', 'son', 'daughter']);
 
 const AMBIGUOUS_DISTRICTS = new Set(['gaya', 'गया', 'ara', 'आरा', 'banka']);
 const LOCATION_CUES = lex(['zila', 'jila', 'zilla', 'district', 'se', 'mein', 'me', 'जिला', 'जिले', 'से', 'में', 'ke', 'के', 'rehte', 'rahte', 'रहते', 'hoon', 'hun', 'हूं', 'ghar', 'घर']);
@@ -77,7 +89,8 @@ export function extractRules(text: string, state: SessionState): Extraction {
   out.greeting = L.GREETING_PHRASES.some((p) => norm === p || norm.startsWith(`${p} `));
 
   // ---- other services: only ration cards are supported ----
-  const askedOther = L.OTHER_SERVICE_PHRASES.some((p) => hasPhrase(norm, p));
+  // Spec 001 AC-6a: before a workflow is chosen, "aadhaar card banwana" is the Aadhaar service, not a ration card.
+  const askedOther = L.OTHER_SERVICE_PHRASES.some((p) => hasPhrase(norm, p)) || ((!state.workflow || pq('intent')) && toks.some((t) => L.AADHAAR.has(t)));
   out.otherService = askedOther && !toks.some((t) => L.RATION.has(t)) && (pq('intent') || toks.some((t) => L.REQUEST_CUES.has(t)));
   if (out.otherService) return out; // never extract household data from a request for another service
 
@@ -112,6 +125,12 @@ export function extractRules(text: string, state: SessionState): Extraction {
     if (toks.some((t) => L.EXISTING_CARD_CUES.has(t))) push({ type: 'set_intent', workflow: 'add_member', confidence: 0.7 });
     else if (toks.some((t) => L.NEW_WORDS.has(t))) push({ type: 'set_intent', workflow: 'new_ration_card', confidence: 0.7 });
   }
+  // Stay on purpose (spec 015 AC-24): at the opening question anything that isn't a ration card request is refused.
+  if ((pq('intent') || !state.workflow) && !out.actions.some((a) => a.type === 'set_intent') && !out.greeting) {
+    if (hasRation && toks.some((t) => L.RATION_OTHER.has(t))) { out.otherService = true; out.notes.push('other_ration_service'); return out; }
+    if (L.CAPABILITY_PHRASES.some((p) => hasPhrase(norm, p)) || L.HELP_ONLY.has(norm)) { out.notes.push('capability'); return out; }
+    if (!hasRation && toks.some((t) => L.REQUEST_CUES.has(t))) { out.otherService = true; return out; }
+  }
   if (pq('add_member_switch')) {
     if (out.affirm || hasRation) push({ type: 'set_intent', workflow: 'new_ration_card', confidence: 0.9 });
     else if (out.deny) out.notes.push('add_member_declined');
@@ -124,7 +143,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
     if (VERB_BEFORE.has(toks[h.start - 1] ?? '')) return false;
     return pq('district') || LOCATION_CUES.has(toks[h.start - 1] ?? '') || LOCATION_CUES.has(toks[h.end + 1] ?? '');
   });
-  const chosenDistrict = dHits.find((h) => !negatedAfter(toks, h.end));
+  const chosenDistrict = dHits.find((h) => !negatedAfter(toks, h.end, h.start));
   if (chosenDistrict) push({ type: 'set_location', district: chosenDistrict.value });
   else if (pq('district') && !out.side && !out.actions.some((a) => a.type === 'change_language') && !out.greeting) out.notes.push('district_not_found');
 
@@ -140,19 +159,24 @@ export function extractRules(text: string, state: SessionState): Extraction {
     .map((t, i) => ({ entry: L.RELATION_TOKENS.get(t), i }))
     .filter((h): h is { entry: { relation: Relation; plural: boolean }; i: number } => !!h.entry);
   const nums = findNumbers(toks, { countableNext: L.COUNTABLE_NEXT, allowDo: isCountQuestion(pending) });
-  const numberBefore = (i: number) => nums.find((n) => n.index === i - 1 || (n.index === i - 2 && !L.RELATION_TOKENS.has(toks[i - 1])));
+  const numberBefore = (i: number) => nums.find((n) => n.index === i - 1 || (n.index === i - 2 && !L.RELATION_TOKENS.has(toks[i - 1]) && !POSSESSIVE.has(toks[i - 1])));
   const hasAgeWord = toks.some((t) => L.AGE_WORDS.has(t));
   const hasNameWord = toks.some((t) => L.NAME_WORDS.has(t));
   const removing = toks.some((t) => L.REMOVE_WORDS.has(t)) || hasPhrase(norm, normaliseText('hata do'));
   const adding = toks.some((t) => L.ADD_WORDS.has(t));
 
   const listingContext = ['household_size', 'members_list', 'members_more', 'members_mismatch'].some((q) => pending === q)
-    || (state.workflow === 'new_ration_card' && !state.membersListed && !!state.householdSize);
+    || (state.workflow === 'new_ration_card' && !state.membersListed && !!state.householdSize)
+    // At a name/age question, "beta nahi hai, sirf ek beti hai" is about who the children are, not a name (AC-28).
+    || (pq('member_') && relHits.some((h) => CHILD_RELS.has(h.entry.relation)) && toks.some((t) => ONLY.has(t) || L.NEGATE.has(t)));
 
   // Household size: "5 log", "paanch sadasya" anywhere; plain number when asked.
   const sizeHit = nums.find((n) => L.PEOPLE_NOUNS.has(toks[n.index + 1] ?? ''))
-    ?? (pending === 'household_size' || pending === 'members_mismatch' ? nums.find((n) => !negatedAfter(toks, n.index)) : undefined);
+    // ...but "two children" / "do bachche" counts a relation, not the whole family.
+    ?? (pending === 'household_size' || pending === 'members_mismatch' ? nums.find((n) => !negatedAfter(toks, n.index) && !relHits.some((h) => numberBefore(h.i) === n)) : undefined);
 
+  // "no daughter" / "koi beti nahi": for family words an English "no" before also negates.
+  const relNegated = (i: number) => negatedAfter(toks, i) || toks[i - 1] === 'no';
   let listed = false;
   if (relHits.length && !removing && !hasAgeWord && !hasNameWord && listingContext) {
     listed = true;
@@ -161,7 +185,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
     // Mentioned count per relation in this utterance.
     const mentioned = new Map<Relation, number>();
     for (const h of relHits) {
-      if (h.entry.relation === 'self' || negatedAfter(toks, h.i)) continue;
+      if (h.entry.relation === 'self' || relNegated(h.i)) continue;
       const n = numberBefore(h.i);
       const count = n ? n.value : h.entry.plural ? 0 : 1;
       if (count === 0) { uncounted.push(h.entry.relation); continue; }
@@ -172,6 +196,13 @@ export function extractRules(text: string, state: SessionState): Extraction {
     const restating = state.membersListed && !ADDITIVE.some((p) => hasPhrase(norm, p));
     const others = state.members.filter((m) => m.relation !== 'self');
     const have = (r: Relation) => others.filter((m) => m.relation === r || (r === 'child' && (m.relation === 'son' || m.relation === 'daughter')));
+    // "sirf ek beti": a son/daughter named in a restatement first turns an unnamed-type "child" into that relation.
+    const generic = others.filter((m) => m.relation === 'child');
+    for (const [relation, count] of mentioned) {
+      if (!restating || (relation !== 'son' && relation !== 'daughter')) continue;
+      const need = Math.max(0, count - have(relation).length);
+      for (const m of generic.splice(0, need)) { push({ type: 'update_member', id: m.id, patch: { relation } }); mentioned.set(relation, mentioned.get(relation)! - 1); }
+    }
     for (const [relation, count] of mentioned) {
       const toAdd = restating ? Math.max(0, count - have(relation).length) : count;
       for (let k = 0; k < toAdd; k++) push({ type: 'add_member', relation });
@@ -180,6 +211,17 @@ export function extractRules(text: string, state: SessionState): Extraction {
         // Drop the extras, unnamed (most recently added) first.
         const extras = [...have(relation)].sort((a, b) => Number(a.name !== null) - Number(b.name !== null) || Number(b.id.slice(1)) - Number(a.id.slice(1)));
         for (const m of extras.slice(0, have(relation).length - count)) push({ type: 'remove_member', id: m.id });
+      }
+    }
+    // "sirf ek beti" / "only two kids": the children are exactly those named; extra children go (unnamed first).
+    if (restating && toks.some((t) => ONLY.has(t))) {
+      const childCount = [...mentioned].reduce((a, [r, c]) => a + (CHILD_RELS.has(r) ? c : 0), 0)
+        + [...out.actions].filter((a) => a.type === 'update_member' && a.patch.relation && CHILD_RELS.has(a.patch.relation)).length;
+      if (childCount > 0) {
+        const converted = new Set(out.actions.flatMap((a) => (a.type === 'update_member' && a.patch.relation ? [a.id] : [])));
+        const kids = others.filter((m) => CHILD_RELS.has(m.relation))
+          .sort((a, b) => Number(converted.has(b.id)) - Number(converted.has(a.id)) || Number(b.name !== null) - Number(a.name !== null) || Number(a.id.slice(1)) - Number(b.id.slice(1)));
+        for (const m of kids.slice(childCount)) push({ type: 'remove_member', id: m.id });
       }
     }
     // Full restatement with a total ("दो ही लोग हैं हम और मेरी पत्नी"): people not mentioned are dropped.
@@ -212,7 +254,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
   if (sizeHit && sizeHit.value >= 1 && sizeHit.value <= 30) push({ type: 'set_household_size', count: sizeHit.value });
   else if (sizeHit) out.notes.push('size_out_of_range');
 
-  if (!listed && pending === 'members_list' && (out.deny || hasPhrase(norm, normaliseText('sirf main')) || hasPhrase(norm, normaliseText('akela')))) {
+  if (!listed && pending === 'members_list' && !out.actions.some((a) => a.type === 'set_location' || a.type === 'set_category') && (out.deny || hasPhrase(norm, normaliseText('sirf main')) || hasPhrase(norm, normaliseText('akela')))) {
     push({ type: 'set_members_listed' }); // lives alone
   }
 
@@ -235,7 +277,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
   // Add after listing: "ek aur bachcha hai", "maa bhi saath rehti hain"
   if (!listed && !removing && adding && relHits.length && !hasAgeWord && !hasNameWord && state.membersListed) {
     for (const h of relHits) {
-      if (h.entry.relation === 'self' || negatedAfter(toks, h.i)) continue;
+      if (h.entry.relation === 'self' || relNegated(h.i)) continue;
       const n = numberBefore(h.i);
       const count = n ? Math.min(n.value, 10) : 1;
       for (let k = 0; k < count; k++) push({ type: 'add_member', relation: h.entry.relation });
@@ -260,7 +302,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
   const updatedIds = new Set<string>();
   // "my wife… she is 32": a number after a relation or pronoun, with no people noun after it, is an age.
   const impliedAge = (seg: string[]) => {
-    const ref = seg.findIndex((t) => L.RELATION_TOKENS.has(t) || L.PRONOUNS.has(t));
+    const ref = seg.findIndex((t) => L.RELATION_TOKENS.has(t) || L.PRONOUNS.has(t) || (SELF_SUBJECT.has(t) && seg.some((x) => I_AM.has(x))));
     return ref >= 0 && findNumbers(seg, {}).some((n) => n.index > ref && n.value >= 1 && n.value <= 115 && !L.COUNTABLE_NEXT.has(seg[n.index + 1] ?? ''));
   };
   if (!removing && (hasAgeWord || hasNameWord || (!isCountQuestion(pending) && splitSegments(toks).some(impliedAge)))) {
@@ -268,7 +310,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
       const segNums = findNumbers(seg, { allowDo: true, countableNext: L.COUNTABLE_NEXT });
       const segRelIdx = seg.map((t, i) => (L.RELATION_TOKENS.has(t) ? i : -1)).filter((i) => i >= 0);
       let target: Member | undefined = resolveMembers(seg, state.members, segRelIdx)[0];
-      if (!target && seg.some((t) => SELF_CUES.has(t))) target = state.members.find((m) => m.relation === 'self');
+      if (!target && seg.some((t) => SELF_CUES.has(t) || SELF_SUBJECT.has(t))) target = state.members.find((m) => m.relation === 'self');
       if (!target && seg.some((t) => L.PRONOUNS.has(t))) {
         // "unka naam X" while a name is asked = the person being asked about; "uski umar" = the one before.
         const asked = pq('member_name:') && seg.some((t) => L.NAME_WORDS.has(t)) ? state.members.find((m) => m.id === pending!.split(':')[1]) : undefined;
@@ -299,12 +341,17 @@ export function extractRules(text: string, state: SessionState): Extraction {
   }
 
   // ---- pending member detail answers ----
-  if (pq('member_name:') && !out.side) {
+  if (pq('member_name:') && !out.side && !listed) {
     const id = pending!.split(':')[1];
     if (!updatedIds.has(id) && !out.actions.some((a) => a.type === 'update_member' || a.type === 'set_location' || a.type === 'remove_member' || a.type === 'add_member' || a.type === 'change_language' || a.type === 'set_household_size')) {
+      const selfIntro = SELF_SUBJECT.has(toks[0] ?? '') && I_AM.has(toks[1] ?? '') ? 2 : toks[0] === 'my' && toks[1] === 'name' && toks[2] === 'is' ? 3 : 0;
+      const self = state.members.find((m) => m.relation === 'self');
       if (out.unsure) push({ type: 'update_member', id, patch: { name: '' } });
-      else {
-        const candidate = toks.filter((t) => !L.RELATION_TOKENS.has(t) && !L.AGE_WORDS.has(t) && !/^\d+$/.test(t) && !L.AFFIRM.has(t)); // readName drops "no" words and keeps what follows the last one
+      else if (selfIntro && self && self.id !== id) {
+        const name = readName(toks.slice(selfIntro));
+        if (name) { push({ type: 'update_member', id: self.id, patch: { name } }); out.notes.push('self_named'); }
+      } else {
+        const candidate = toks.slice(selfIntro).filter((t) => !L.RELATION_TOKENS.has(t) && !L.AGE_WORDS.has(t) && !/^\d+$/.test(t) && !L.AFFIRM.has(t)); // readName drops "no" words and keeps what follows the last one
         const name = readName(candidate);
         const age = findNumbers(toks, { allowDo: false }).find((n) => n.value <= 120);
         if (name) push({ type: 'update_member', id, patch: age ? { name, age: age.value } : { name } });
@@ -323,7 +370,7 @@ export function extractRules(text: string, state: SessionState): Extraction {
 
   // ---- category ----
   if (pending === 'category' || toks.some((t) => L.CATEGORY_CUES.has(t))) {
-    const c = phraseHits(toks, L.CATEGORY_PHRASES).find((h) => !negatedAfter(toks, h.end));
+    const c = phraseHits(toks, L.CATEGORY_PHRASES).find((h) => !negatedAfter(toks, h.end, h.start));
     if (c && !(c.value === 'bc_ebc' && toks[c.start] === 'caste')) push({ type: 'set_category', value: c.value });
   }
 
