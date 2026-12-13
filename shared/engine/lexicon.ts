@@ -97,6 +97,7 @@ export const DOC_PHRASES: Array<[string, string]> = [
 // ---- intents ----
 export const RATION = lex(['ration', 'rashan', 'राशन', 'rasan']);
 export const CARD = lex(['card', 'कार्ड']);
+export const AADHAAR = lex(['aadhaar', 'aadhar', 'adhar', 'adhaar', 'aadhaar', 'आधार']);
 export const NEW_CARD_CUES = lex(['naya', 'nayi', 'new', 'banwana', 'banvana', 'banana', 'banwani', 'banwa', 'bana', 'apply', 'chahiye', 'chahie', 'nahi', 'नया', 'नई', 'बनवाना', 'बनाना', 'बनवानी', 'चाहिए', 'नहीं', 'बनेगा', 'banega', 'banwaye', 'बनवाएं', 'बनवाना']);
 export const ADD_MEMBER_PHRASES = ['naam judwana', 'naam jodna', 'naam jod', 'naam judwani', 'naam add', 'naam chadhana', 'naam chadhwana', 'add member', 'member add', 'new member', 'नाम जुड़वाना', 'नाम जोड़ना', 'नाम जोड़', 'नाम चढ़वाना', 'shaadi ho gayi', 'shadi ho gayi', 'shaadi hui', 'शादी हो गई', 'शादी हुई', 'bachcha hua', 'baccha hua', 'बच्चा हुआ', 'naam judwa', 'नाम जुड़वा'].map(normaliseText);
 // Short answers to the intent question ("मौजूदा कार्ड", "naya"): echo the two options.

@@ -38,6 +38,12 @@ export const en: Strings = {
     review: (summary: string) => `Please check: ${summary} Is everything correct?`,
   },
   summaryLine: (p) => `District ${p.district}, ${p.area}. ${p.count} people in the family: ${p.people}. Documents: ${p.ready} of ${p.total} ready.`,
+  docGuide: {
+    missing: (label: string) => `${label} is required for the application, so you'll need it before you apply.`,
+    unsure: (label: string) => `No problem. Please check at home whether you have the ${label.charAt(0).toLowerCase() + label.slice(1)}: it's required for the application.`,
+    onList: "I've put it on your to-do list.",
+    many: (n: number) => `All ${n} are required for the application; they're on your to-do list.`,
+  },
   ack: {
     district: (d: string) => `OK, district ${d}`,
     rural: 'rural area', urban: 'urban area',
@@ -59,7 +65,7 @@ export const en: Strings = {
   unknownDistrict: "I couldn't find that district in Bihar's list.",
   ageOutOfRange: 'Age must be between 0 and 120.',
   conflict: (field: string, a: string, b: string) => `I got two answers for ${field}: ${a} and ${b}. Which is right?`,
-  otherService: 'Sorry, right now this service is only available for ration cards.',
+  otherService: "Sorry, that service isn't available here. We can help you with a ration card.",
   greeting: 'Hello!',
   addMemberIntro: 'Understood, you want to add a name to an existing card.',
   addMemberDeclined: 'OK. Please use the official route shown above. Tell me if you want a new card.',

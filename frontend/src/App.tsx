@@ -6,7 +6,9 @@ import { UI } from '@frontend/features/i18n/ui';
 import { ModeBadge } from '@frontend/components/ui';
 import { micReducer } from '@frontend/features/voice/micMachine';
 import { webSpeechSTT } from '@frontend/features/voice/webspeech';
-import { holdSpeech, setEasySpeech, speak, stopSpeaking, stopSpeakingAndWait, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
+import { activeSTT, sarvamUsable, setServerSarvam, translationNote } from '@frontend/features/voice/sarvam';
+import { localise, noteDetected, replyTarget } from '@frontend/features/voice/replyLang';
+import { playClip, holdSpeech, setEasySpeech, speak, stopSpeaking, stopSpeakingAndWait, ttsSupported, lastVoice, primeSpeech, type VoiceInfo } from '@frontend/features/voice/tts';
 import { DEMO_SCRIPT } from '@frontend/features/demo/script';
 import { Home } from '@frontend/features/home/Home';
 import { Conversation } from '@frontend/features/conversation/Conversation';
@@ -23,7 +25,7 @@ const readPref = <T,>(k: string, d: T): T => { try { const v = localStorage.getI
 const writePref = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
 export default function App() {
-  const { state, messages, last, start, send, reset, thinking, setEasyMode } = useSession();
+  const { state, messages, last, start, send, reset, thinking, setEasyMode, setShown } = useSession();
   const { config, liveAvailable } = useConfig();
   const [homeLang, setHomeLang] = useState<Language>(() => readPref('hs.lang', 'hi'));
   const [screen, setScreen] = useState<Screen>('home');
@@ -42,7 +44,9 @@ export default function App() {
   const [saathiAsk, setSaathiAsk] = useState<{ text: string; n: number } | null>(null);
   const schemeVoiceRef = useRef<((text: string | string[]) => void) | null>(null);
   const noSpeechPrompted = useRef(false);
-  const voiceSupported = webSpeechSTT.supported();
+  // Spec 018: Sarvam (user's or server's key) when usable, else the browser's Web Speech.
+  setServerSarvam(config?.speech.sarvam);
+  const voiceSupported = webSpeechSTT.supported() || sarvamUsable();
 
   const lang: Language = screen === 'schemes' ? homeLang : state?.language ?? homeLang;
   const mode: Mode = screen !== 'schemes' && state ? state.mode : liveAvailable ? 'live' : 'nokey';
@@ -90,6 +94,21 @@ export default function App() {
     micDispatch({ type: 'SPOKEN' });
   }, [muted]);
 
+  /** A reply: in the language the user spoke if Sarvam detected one (spec 018 AC-19), else as before. */
+  const sayReply = useCallback(async (text: string, l: Language) => {
+    const to = replyTarget();
+    const x = to ? await localise(text, l, to, !muted) : null;
+    if (!x) return say(text, l); // no translation: the original, spoken by the phone (AC-21)
+    setShown(text, x.text);
+    if (muted) { micDispatch({ type: 'PROCESSED', willSpeak: false }); return; }
+    if (!x.audio) return say(text, l);
+    micDispatch({ type: 'PROCESSED', willSpeak: true });
+    setSpeaking(true);
+    await playClip(x.audio);
+    setSpeaking(false);
+    micDispatch({ type: 'SPOKEN' });
+  }, [muted, say, setShown]);
+
   // Watchdog: "processing" never lasts more than 10 s, whatever went wrong upstream.
   useEffect(() => {
     if (mic !== 'processing') return;
@@ -107,10 +126,10 @@ export default function App() {
     {
       // Language may have just changed; speak in the response's language.
       const nextLang: Language = /[ऀ-ॿ]/.test(r.text) ? 'hi' : 'en';
-      void say(r.text, nextLang);
+      void sayReply(r.text, nextLang);
       if (r.stage === 'complete' && source !== 'demo') setTimeout(() => setScreen('draft'), 1200);
     }
-  }, [send, say, muted]);
+  }, [send, sayReply, muted]);
 
   const tapRef = useRef(0);
   const onMic = useCallback(async () => {
@@ -128,14 +147,18 @@ export default function App() {
     const myTap = ++tapRef.current;
     await stopSpeakingAndWait();
     if (myTap !== tapRef.current) return;
-    listenRef.current = webSpeechSTT.listen(lang, {
+    listenRef.current = activeSTT().listen(lang, {
       onStart: () => micDispatch({ type: 'STARTED' }),
       onInterim: (x) => setInterim(x),
-      onFinal: (x, alts) => {
+      onFinal: (x, alts, info) => {
         holdSpeech(false);
+        noteDetected(info?.detected);
         setInterim(''); setSttFailures(0); noSpeechPrompted.current = false; micDispatch({ type: 'FINAL' });
         if (screen === 'schemes') schemeVoiceRef.current?.(alts?.length ? alts : x);
-        else handleSend(alts && alts.length > 1 && state ? bestAlternative(alts, state) : x, 'voice');
+        else {
+          const used = alts && alts.length > 1 && state ? bestAlternative(alts, state) : x;
+          handleSend(used, 'voice', translationNote(used, info, lang) ?? undefined);
+        }
       },
       onError: (e) => {
         holdSpeech(false);
@@ -282,7 +305,7 @@ export default function App() {
           <Conversation lang={lang} messages={messages} last={last} mic={mic} interim={interim} onMic={onMic}
             voiceSupported={voiceSupported} sttFailures={sttFailures} noVoice={noVoice} voiceInfo={voiceInfo}
             onSend={(x, s, d) => handleSend(x, s, undefined, d)}
-            onReplay={() => lastBot && void say(lastBot.text, lang)} onStopSpeaking={() => { stopSpeaking(); setSpeaking(false); micDispatch({ type: 'SPOKEN' }); }} speaking={speaking} thinking={thinking}
+            onReplay={() => lastBot && void sayReply(lastBot.text, /[ऀ-ॿ]/.test(lastBot.text) ? 'hi' : 'en')} onStopSpeaking={() => { stopSpeaking(); setSpeaking(false); micDispatch({ type: 'SPOKEN' }); }} speaking={speaking} thinking={thinking}
             demo={state.mode === 'demo' ? { onNext: demoNext, auto: demoAuto, toggleAuto: () => setDemoAuto(!demoAuto), done: demoStep >= DEMO_SCRIPT.length, step: demoStep, total: DEMO_SCRIPT.length } : undefined} />
         )}
         {screen === 'family' && <Household state={state} onSend={(x) => handleSend(x, 'button')} />}

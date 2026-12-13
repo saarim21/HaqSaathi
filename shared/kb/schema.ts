@@ -31,6 +31,8 @@ export const DocumentDef = z.object({
   requiredWhen: z.enum(['always', 'category_not_general']),
   /** Part of the single merged self-attested PDF upload on the portal. */
   partOfMergedPdf: z.boolean(),
+  /** Fact id: how to get this document if the user doesn't have it (spec 004 AC-6). */
+  getIt: z.string().optional(),
   verification: Verification,
 });
 export type DocumentDef = z.infer<typeof DocumentDef>;

@@ -8,7 +8,7 @@ import { cleanUtterance } from './utterance';
 import { normaliseText } from './normalise';
 import { nextQuestion, stageFor } from './planner';
 import { detectIntent, detectScheme } from '../assistant/intents';
-import { ackText, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
+import { ackText, docGuide, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
 export { buildDraft, draftToShortText, draftToText, type Draft } from './draft';
@@ -128,6 +128,8 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const ack = ackText(applied.filter((a) => a.type !== 'change_language' && !(sameName && a.type === 'reopen_question')), s, prevQ, ex.notes.includes('self_corrected'));
   if (same && sameName) parts.push(S.sameName(sameName, relationLabel(same.relation, s.language)));
   if (ack) parts.push(ack);
+  const guide = docGuide(applied, s, prevQ);
+  if (guide) { parts.push(guide.text); guide.facts.forEach((f) => facts.add(f)); }
 
   if (handoff) parts.push(S.askSaathi);
   else if (side && side !== 'repeat') {

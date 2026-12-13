@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 export type ServerConfig = {
   llm: { provider: string; key: 'set' | 'not_set' | 'invalid_key'; adapterBuilt: boolean };
-  speech: { provider: string; sarvam: 'set' | 'not_set'; wispr: 'set' | 'not_set'; adaptersBuilt: boolean };
+  speech: { provider: string; sarvam: 'set' | 'not_set' | 'invalid_key'; sarvamBuilt?: boolean; wispr: 'set' | 'not_set'; adaptersBuilt: boolean };
 };
 
 /** Fetch failure (server unreachable, offline) → no-key mode. Never blocks the app. */

@@ -149,6 +149,25 @@ export async function speak(text: string, lang: 'hi' | 'en'): Promise<SpeakResul
 export function stopSpeaking() {
   generation += 1;
   synth()?.cancel();
+  if (clip) { clip.pause(); endClip?.(); }
+}
+
+// Sarvam's voice for replies in another language (spec 018 AC-19): an mp3 clip, stopped like speech.
+let clip: HTMLAudioElement | null = null;
+let endClip: (() => void) | null = null;
+export function playClip(b64: string): Promise<SpeakResult> {
+  if (held) return Promise.resolve('cancelled');
+  stopSpeaking();
+  const a = new Audio(`data:audio/mpeg;base64,${b64}`);
+  clip = a;
+  return new Promise((res) => {
+    let settled = false;
+    const done = (r: SpeakResult) => { if (settled) return; settled = true; if (clip === a) { clip = null; endClip = null; } res(r); };
+    endClip = () => done('cancelled');
+    a.onended = () => done('spoken');
+    a.onerror = () => done('no_voice');
+    a.play().catch(() => done('no_voice'));
+  });
 }
 
 // While the mic is open nothing may start speaking, or the recogniser hears us (barge-in, spec 015 AC-16).
@@ -158,8 +177,10 @@ export function holdSpeech(on: boolean) { held = on; if (on) stopSpeaking(); }
 /** Stop speaking and resolve once the speaker is actually quiet, so the mic doesn't record our own voice. */
 export async function stopSpeakingAndWait(maxMs = 600) {
   const s = synth();
+  const wasClip = !!clip;
   const wasSpeaking = !!s && (s.speaking || s.pending);
   stopSpeaking();
+  if (wasClip && !wasSpeaking) { await new Promise((r) => setTimeout(r, 150)); return; }
   if (!s || !wasSpeaking) return;
   const t0 = Date.now();
   while (s.speaking && Date.now() - t0 < maxMs) await new Promise((r) => setTimeout(r, 50));

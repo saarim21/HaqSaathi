@@ -13,7 +13,15 @@ export function llmStatus(now = Date.now()): LlmStatus {
   return now < invalidUntil ? 'invalid_key' : 'set';
 }
 export function markKeyInvalid(now = Date.now()) { invalidUntil = now + INVALID_MS; }
-export function resetGuards() { invalidUntil = 0; buckets.clear(); }
+
+// Same 5-minute cache for the server's SARVAM_API_KEY (spec 018 AC-9). A user's own key is never cached here.
+let sarvamInvalidUntil = 0;
+export function sarvamEnvStatus(now = Date.now()): LlmStatus {
+  if (config.keys.sarvam !== 'set') return 'not_set';
+  return now < sarvamInvalidUntil ? 'invalid_key' : 'set';
+}
+export function markSarvamEnvInvalid(now = Date.now()) { sarvamInvalidUntil = now + INVALID_MS; }
+export function resetGuards() { invalidUntil = 0; sarvamInvalidUntil = 0; buckets.clear(); }
 
 // Token bucket: bursts of 20, refills 1 per second. A judge clicking fast never hits it; a loop does.
 const CAP = 20;
@@ -30,7 +38,7 @@ export function takeToken(ip: string, now = Date.now()): boolean {
   return ok;
 }
 
-const LIMITED = new Set(['/api/extract', '/api/eligibility-match']);
+const LIMITED = new Set(['/api/extract', '/api/eligibility-match', '/api/stt', '/api/voice-reply']);
 export function registerRateLimit(app: FastifyInstance) {
   app.addHook('onRequest', async (req, reply) => {
     if (req.method === 'POST' && LIMITED.has(req.url.split('?')[0]) && !takeToken(req.ip)) {

@@ -77,7 +77,8 @@ export function extractRules(text: string, state: SessionState): Extraction {
   out.greeting = L.GREETING_PHRASES.some((p) => norm === p || norm.startsWith(`${p} `));
 
   // ---- other services: only ration cards are supported ----
-  const askedOther = L.OTHER_SERVICE_PHRASES.some((p) => hasPhrase(norm, p));
+  // Spec 001 AC-6a: before a workflow is chosen, "aadhaar card banwana" is the Aadhaar service, not a ration card.
+  const askedOther = L.OTHER_SERVICE_PHRASES.some((p) => hasPhrase(norm, p)) || ((!state.workflow || pq('intent')) && toks.some((t) => L.AADHAAR.has(t)));
   out.otherService = askedOther && !toks.some((t) => L.RATION.has(t)) && (pq('intent') || toks.some((t) => L.REQUEST_CUES.has(t)));
   if (out.otherService) return out; // never extract household data from a request for another service
 
@@ -151,7 +152,8 @@ export function extractRules(text: string, state: SessionState): Extraction {
 
   // Household size: "5 log", "paanch sadasya" anywhere; plain number when asked.
   const sizeHit = nums.find((n) => L.PEOPLE_NOUNS.has(toks[n.index + 1] ?? ''))
-    ?? (pending === 'household_size' || pending === 'members_mismatch' ? nums.find((n) => !negatedAfter(toks, n.index)) : undefined);
+    // ...but "two children" / "do bachche" counts a relation, not the whole family.
+    ?? (pending === 'household_size' || pending === 'members_mismatch' ? nums.find((n) => !negatedAfter(toks, n.index) && !relHits.some((h) => numberBefore(h.i) === n)) : undefined);
 
   let listed = false;
   if (relHits.length && !removing && !hasAgeWord && !hasNameWord && listingContext) {
