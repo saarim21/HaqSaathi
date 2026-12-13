@@ -8,6 +8,7 @@ import { activeSTT } from '@frontend/features/voice/sarvam';
 import { speak, playClip, stopSpeaking, stopSpeakingAndWait, holdSpeech } from '@frontend/features/voice/tts';
 import { localise, noteDetected, replyTarget } from '@frontend/features/voice/replyLang';
 import { SaathiSprite, type SaathiMood } from './SaathiSprite';
+import { AADHAAR, AADHAAR_SUGGESTED, askDocs, toAnswer, type Turn } from './rag';
 
 type Props = {
   lang: Language;
@@ -23,9 +24,11 @@ type Props = {
   onActivate: () => void;
   /** Tailwind position classes for the floating button, so it never covers the main mic. */
   position: string;
+  /** An Anthropic key is set: every question goes to the knowledge-document search + Claude first (spec 019). */
+  ragLive?: boolean;
 };
 
-export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, easy, voiceSupported, ask, onActivate, position }: Props) {
+export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, easy, voiceSupported, ask, onActivate, position, ragLive = false }: Props) {
   // Saathi has its own Hindi / English switch; it follows the app until the user changes it.
   const [lang, setLang] = useState<Language>(appLang);
   useEffect(() => { setLang(appLang); }, [appLang]);
@@ -33,14 +36,19 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useState<Scheme>(screenScheme);
+  // Aadhaar tab (spec 019 AC-19): every question goes to the Aadhaar guide, even without the word "Aadhaar".
+  const [aadhaarTab, setAadhaarTab] = useState(false);
   const [mood, setMood] = useState<SaathiMood>('idle');
   const [q, setQ] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [ai, setAi] = useState(false); // answer written by Claude from the document (labelled, spec 019 AC-13)
+  const history = useRef<Turn[]>([]);
+  const askSeq = useRef(0);
   const [typed, setTyped] = useState('');
   const [interim, setInterim] = useState('');
   const listenRef = useRef<{ stop: () => void } | null>(null);
 
-  useEffect(() => { if (!open) setScheme(screenScheme); }, [screenScheme, open]);
+  useEffect(() => { if (!open) { setScheme(screenScheme); setAadhaarTab(false); } }, [screenScheme, open]);
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (open && !d.open) d.showModal(); else if (!open && d.open) d.close();
@@ -57,21 +65,37 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
     setMood((m) => (m === 'speaking' ? 'happy' : m));
   };
 
-  const ask_ = (text: string, opts: { scheme?: Scheme } = {}) => {
+  const ask_ = (text: string, opts: { scheme?: Scheme; aadhaar?: boolean } = {}) => {
     const clean = text.trim(); if (!clean) return;
     onActivate(); stopSpeaking();
     setQ(clean); setMood('thinking'); setShown(null);
-    const a = answerQuestion(clean, { lang, scheme: opts.scheme ?? scheme, district: session?.location.district ?? null, session: session ?? undefined });
-    if (a.scheme) setScheme(a.scheme);
-    setAnswer(a);
-    setTimeout(() => { if (!a.known) setMood('confused'); void talk(a.text).then(() => { if (!a.known) setMood('confused'); }); }, 350);
+    const rule = answerQuestion(clean, { lang, scheme: opts.scheme ?? scheme, district: session?.location.district ?? null, session: session ?? undefined });
+    const show = (a: typeof rule, isAi: boolean) => {
+      if (a.scheme) { setScheme(a.scheme); setAadhaarTab(false); }
+      setAnswer(a); setAi(isAi);
+      history.current = [...history.current.slice(-2), { q: clean, a: a.text }];
+      setTimeout(() => { if (!a.known) setMood('confused'); void talk(a.text).then(() => { if (!a.known) setMood('confused'); }); }, 350);
+    };
+    // Spec 019 AC-14: Claude's answer from the document first (key set); without one, the rule engine,
+    // and the document's own words for Aadhaar or anything the rules don't know.
+    // A short follow-up to an Aadhaar question ("aur fees?") is still about Aadhaar.
+    const aadhaar = (opts.aadhaar ?? aadhaarTab) || AADHAAR.test(clean) || (!rule.known && AADHAAR.test(history.current.at(-1)?.q ?? ''));
+    if (!ragLive && rule.known && !aadhaar) { show(rule, false); return; }
+    const mine = ++askSeq.current;
+    void askDocs(clean, lang, history.current).then((r) => {
+      if (mine !== askSeq.current) return; // a newer question was asked meanwhile
+      if (r?.mode === 'rag') show(toAnswer(r), true);
+      else if (r?.mode === 'passage' && aadhaar) show(toAnswer(r), false); // never an Aadhaar passage for an unrelated question
+      else show(rule, false);
+    });
   };
 
   // A question handed over by the chat (spec 017 AC-9).
   useEffect(() => {
     if (!ask) return;
     setOpen(true);
-    ask_(ask.text, { scheme: 'ration' });
+    setAadhaarTab(false);
+    ask_(ask.text, { scheme: 'ration', aadhaar: false });
   }, [ask?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => { listenRef.current?.stop(); stopSpeaking(); holdSpeech(false); setOpen(false); setMood('idle'); };
@@ -120,19 +144,23 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
               <button onClick={close} aria-label={t.close} className="min-h-[44px] min-w-[44px] rounded-full border border-sand-400 text-lg">✕</button>
             </div>
 
-            <div role="tablist" className="grid grid-cols-2 gap-2">
-              {(['ration', 'vayvandana'] as const).map((s) => (
-                <button key={s} role="tab" aria-selected={scheme === s} onClick={() => { setScheme(s); setAnswer(null); }}
-                  className={`min-h-[44px] rounded-xl border px-2 text-sm font-semibold ${scheme === s ? 'border-ink bg-lilac text-ink' : 'border-sand-400'}`}>
-                  {s === 'ration' ? t.saathi.ration : t.saathi.vv}
-                </button>
-              ))}
+            <div role="tablist" className="grid grid-cols-3 gap-2">
+              {(['aadhaar', 'ration', 'vayvandana'] as const).map((s) => {
+                const on = s === 'aadhaar' ? aadhaarTab : !aadhaarTab && scheme === s;
+                return (
+                  <button key={s} role="tab" aria-selected={on} onClick={() => { if (s === 'aadhaar') setAadhaarTab(true); else { setAadhaarTab(false); setScheme(s); } setAnswer(null); }}
+                    className={`min-h-[44px] rounded-xl border px-2 text-sm font-semibold ${on ? 'border-ink bg-lilac text-ink' : 'border-sand-400'}`}>
+                    {s === 'aadhaar' ? t.saathi.aadhaar : s === 'ration' ? t.saathi.ration : t.saathi.vv}
+                  </button>
+                );
+              })}
             </div>
 
             {answer && (
               <div className="rounded-2xl border border-sand-400 p-3" aria-live="polite">
                 <p className="text-xs font-semibold text-ink-muted">“{q}”</p>
-                <p className="mt-1 text-base leading-relaxed">{shown ?? answer.text}</p>
+                {ai && <p className="mt-1 text-[11px] font-semibold text-ink-muted">✨ {t.saathi.aiAnswer}</p>}
+                <p className="mt-1 whitespace-pre-line break-words text-base leading-relaxed">{shown ?? answer.text}</p>
                 {shown && <p className="mt-1 text-[11px] opacity-70">🌐 {t.machineTranslated}</p>}
                 {answer.facts.length > 0 && (
                   <div className="mt-2 flex flex-col gap-1">
@@ -155,7 +183,7 @@ export function Saathi({ lang: appLang, scheme: screenScheme, session, muted, ea
             )}
 
             <div className="flex flex-wrap gap-2">
-              {SUGGESTED[scheme][lang].map((s) => <button key={s} onClick={() => ask_(s)} className={chip}>{s}</button>)}
+              {(aadhaarTab ? AADHAAR_SUGGESTED[lang] : SUGGESTED[scheme][lang]).map((s) => <button key={s} onClick={() => ask_(s)} className={chip}>{s}</button>)}
             </div>
 
             {interim && <p className="text-sm italic text-ink-soft">{interim}…</p>}

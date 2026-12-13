@@ -24,3 +24,12 @@ describe('Easy mode patience (spec 016 AC-5)', () => {
     expect(silenceDelay('hum chaar log aur', true)).toBe(EASY_HOLD_MS);
   });
 });
+
+import { END_MS, EASY_END_MS, endDelay } from '@frontend/features/voice/endpointing';
+describe('after speech ended (AC-14)', () => {
+  it('short wait, unless the last word says more is coming', () => {
+    expect(endDelay('hum chaar log hain')).toBe(END_MS);
+    expect(endDelay('hum chaar log hain', true)).toBe(EASY_END_MS);
+    expect(endDelay('meri patni aur')).toBe(HOLD_MS);
+  });
+});

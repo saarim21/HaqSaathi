@@ -47,6 +47,7 @@ Full spec: `./docs/architecture.md`. Read it before adding any infrastructure.
 - KEEP `shared/engine/` pure: no React, DOM, fetch, window or Date.now() inside it (inject time and ids).
 - ALL state changes go through the reducer as typed actions validated with Zod. LLM output is a proposal, never applied unvalidated.
 - NEVER let the LLM produce user-facing government facts (documents, eligibility, fees, timelines, URLs). They come only from `shared/kb/` with status and sourceUrl.
+  - Exception (spec 019, user decision 2026-12-13): Saathi RAG answers may be written by Claude ONLY from retrieved, cited `shared/kb/` chunks; every URL and long number must appear in a cited chunk (checked on the server); the answer is labelled "AI answer" and shows its sources.
 - NEVER add a KB item without `status` and `lastVerified`. Unverified items render with a "Needs official confirmation" label.
 - NEVER collect or store Aadhaar numbers, OTPs, bank details, document images, or raw audio. Track document readiness only.
 - NEVER log transcripts or member details on the server.

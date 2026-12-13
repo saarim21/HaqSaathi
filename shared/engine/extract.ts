@@ -13,6 +13,8 @@ export type Extraction = {
   unsure: boolean;
   /** Notes for the response layer, e.g. 'age_out_of_range', 'add_member_declined'. */
   notes: string[];
+  /** With side 'doc_help': which document. */
+  sideDoc?: string;
   /** Utterance opens with a greeting ("hello", "namaste"). */
   greeting: boolean;
   /** User asked for a service other than ration cards (pension, gas, PAN…). */
@@ -88,6 +90,13 @@ export function extractRules(text: string, state: SessionState): Extraction {
   // ---- greeting (start of utterance only) ----
   out.greeting = L.GREETING_PHRASES.some((p) => norm === p || norm.startsWith(`${p} `));
 
+  // "agar mere paas passbook nahi hai to kya karu?": what to do without a document (AC-32). Checked first:
+  // "aadhaar nahi hai" here is a document, not the Aadhaar service. Nothing is recorded.
+  const askDoc = phraseHits(toks, L.DOC_PHRASES)[0];
+  if (askDoc && toks.some((t) => L.NEGATE.has(t) || L.LACK.has(t)) && L.WHAT_IF_PHRASES.some((p) => hasPhrase(norm, p))) {
+    out.side = 'doc_help'; out.sideDoc = askDoc.value; return out;
+  }
+
   // ---- other services: only ration cards are supported ----
   // Spec 001 AC-6a: before a workflow is chosen, "aadhaar card banwana" is the Aadhaar service, not a ration card.
   const askedOther = L.OTHER_SERVICE_PHRASES.some((p) => hasPhrase(norm, p)) || ((!state.workflow || pq('intent')) && toks.some((t) => L.AADHAAR.has(t)));
@@ -109,10 +118,15 @@ export function extractRules(text: string, state: SessionState): Extraction {
   for (const [topic, phrases] of L.SIDE_TOPICS) {
     if (phrases.some((p) => hasPhrase(norm, p))) { out.side = topic; break; }
   }
+  // "Help" is for short asks ("madad", "kya karu?"); a full sentence with "kya karu" is a real question.
+  if (out.side === 'help' && toks.length > 4) out.side = null;
+  // "कौनसे-कौनसे सर्विसेस प्रोवाइड करते हैं": any question about services offered (word-based, so new spellings work).
+  if (!out.side && toks.some((t) => L.SERVICE_WORDS.has(t)) && toks.some((t) => L.SERVICE_ASK.has(t)) && !toks.some((t) => L.RATION.has(t))) out.side = 'about';
   // "mera naam kya hai?" / "what is my age?": read back what we recorded; never store "kya" as a name.
   if (!out.side && toks.some((t) => L.QUESTION_WORDS.has(t)) && toks.some((t) => L.NAME_WORDS.has(t) || L.AGE_WORDS.has(t))
-    && !findNumbers(toks, { allowDo: false }).length && !toks.some((t) => L.FIX_WORDS.has(t))) out.side = 'recall';
-  if (out.side === 'privacy' || out.side === 'repeat' || out.side === 'recall') return out; // never extract data from these
+    && !findNumbers(toks, { allowDo: false }).length && !toks.some((t) => L.FIX_WORDS.has(t) || L.YOUR.has(t))) out.side = 'recall';
+  // Never extract data from these ("what will you do with my information" is not "2 people").
+  if (out.side && ['privacy', 'repeat', 'recall', 'about', 'submit', 'data', 'progress', 'doc_help', 'edit', 'result', 'app_cost', 'continue_later', 'voice_help', 'language'].includes(out.side)) return out;
 
   // ---- intent ----
   const hasRation = toks.some((t) => L.RATION.has(t)) || (pq('intent') && toks.some((t) => L.CARD.has(t)));
@@ -126,7 +140,8 @@ export function extractRules(text: string, state: SessionState): Extraction {
     else if (toks.some((t) => L.NEW_WORDS.has(t))) push({ type: 'set_intent', workflow: 'new_ration_card', confidence: 0.7 });
   }
   // Stay on purpose (spec 015 AC-24): at the opening question anything that isn't a ration card request is refused.
-  if ((pq('intent') || !state.workflow) && !out.actions.some((a) => a.type === 'set_intent') && !out.greeting) {
+  // A recognised side question ("aap kaun se document lete ho") is answered as that, not as a capability or refusal.
+  if ((pq('intent') || !state.workflow) && !out.actions.some((a) => a.type === 'set_intent') && !out.greeting && !out.side && !out.actions.some((a) => a.type === 'change_language')) {
     if (hasRation && toks.some((t) => L.RATION_OTHER.has(t))) { out.otherService = true; out.notes.push('other_ration_service'); return out; }
     if (L.CAPABILITY_PHRASES.some((p) => hasPhrase(norm, p)) || L.HELP_ONLY.has(norm)) { out.notes.push('capability'); return out; }
     if (!hasRation && toks.some((t) => L.REQUEST_CUES.has(t))) { out.otherService = true; return out; }
@@ -419,6 +434,10 @@ function extractDocuments(toks: string[], norm: string, state: SessionState, out
     const span = nextHit ? toks.slice(h.end + 1, nextHit.start) : after;
     if (IN_PROGRESS.some((p) => hasPhrase(span.join(' '), p))) return 'unconfirmed';
     if (span.some((t) => L.NEGATE.has(t))) return 'missing';
+    // English puts it before: "I don't have the passbook", "no passbook", "without a passbook".
+    const at = (docHits.find((x) => x.value === h.value) ?? h).start; // "bank passbook": from the document's first word
+    const before = toks.slice(Math.max(0, at - 4), at);
+    if (before.some((t) => L.LACK.has(t)) || ['no', 'not'].includes(toks[at - 1] ?? '') || (['a', 'an', 'the', 'any'].includes(toks[at - 1] ?? '') && ['no', 'not'].includes(toks[at - 2] ?? ''))) return 'missing';
     return 'available';
   };
   const set = (docId: string, status: 'available' | 'missing' | 'unconfirmed') =>

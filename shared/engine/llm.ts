@@ -3,7 +3,6 @@
 import { DISTRICTS } from '../kb/bihar/districts';
 import { DOCUMENTS } from '../kb/documents';
 import { Relation, SideTopic, type SessionState } from './state';
-import { extractRules } from './extract';
 
 /** Action types the LLM may propose. confirm_review and bookkeeping actions stay rules-only. */
 export const LLM_ACTION_TYPES = new Set([
@@ -44,11 +43,4 @@ export function llmRequest(state: SessionState, text: string): LlmRequest {
       },
     },
   };
-}
-
-/** Ask the LLM only when the rule extractor understood nothing (keeps cost and latency low). */
-export function needsLlm(state: SessionState, text: string): boolean {
-  if (!text.trim() || state.pending === null && state.stage === 'complete') return false;
-  const ex = extractRules(text, { ...state, turn: state.turn + 1 });
-  return ex.actions.length === 0 && !ex.side && !ex.greeting && !ex.otherService && !ex.affirm && !ex.deny && !ex.unsure && ex.notes.every((n) => n === 'district_not_found');
 }

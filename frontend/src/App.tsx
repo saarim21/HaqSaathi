@@ -235,6 +235,7 @@ export default function App() {
   // Saathi floats on every screen (spec 017 AC-10); placed above the input row so it never covers the main mic.
   const saathi = (
     <Saathi lang={lang} scheme="ration" session={state} muted={muted} easy={easy} voiceSupported={voiceSupported} ask={saathiAsk}
+      ragLive={liveAvailable}
       position={screen === 'home' || !state ? 'bottom-5 right-5' : 'saathi-compact top-[4.5rem] right-2 md:top-[9rem] md:right-4 xl:top-auto xl:bottom-8 xl:right-8'}
       onActivate={() => { tapRef.current += 1; listenRef.current?.stop(); stopSpeaking(); setSpeaking(false); setDemoAuto(false); micDispatch({ type: 'RESET' }); }} />
   );

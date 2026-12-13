@@ -1,14 +1,15 @@
 // Engine entry point: one pure function per turn. Same loop for live, no-key and demo modes.
-import { factById } from '../kb';
+import { documentById, factById } from '../kb';
 import { Action, SideTopic, type SessionState, type Stage } from './state';
 import { LLM_ACTION_TYPES } from './llm';
 import { applyAction } from './reducer';
 import { extractRules, type Extraction } from './extract';
 import { cleanUtterance } from './utterance';
 import { normaliseText } from './normalise';
+import * as L from './lexicon';
 import { nextQuestion, stageFor } from './planner';
 import { detectIntent, detectScheme } from '../assistant/intents';
-import { ackText, docGuide, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
+import { ackText, docGuide, docHelp, questionText, relationLabel, sideAnswer, strings, type Option } from './templates';
 
 export * from './state';
 export { buildDraft, draftToShortText, draftToText, type Draft } from './draft';
@@ -19,11 +20,16 @@ export { normaliseText } from './normalise';
 /** UI toggle for Easy mode; goes through the reducer like every state change. */
 export const setEasy = (state: SessionState, on: boolean): SessionState => applyAction(state, { type: 'set_easy', on }).state;
 export { cleanUtterance, MAX_UTTERANCE, type Cleaned } from './utterance';
-export { llmRequest, needsLlm, LLM_ACTION_TYPES, type LlmRequest } from './llm';
+export { llmRequest, LLM_ACTION_TYPES, type LlmRequest } from './llm';
 
 export type InputSource = 'voice' | 'typed' | 'button' | 'demo';
 export type TurnInput = { text: string; source: InputSource };
-export type TurnContext = { now: number; /** Live mode: LLM proposals, validated here like everything else. */ proposals?: unknown[]; /** Live mode: LLM's side-question classification (validated). */ side?: unknown };
+export type TurnContext = {
+  now: number;
+  /** Live mode: LLM proposals, validated here like everything else. */ proposals?: unknown[];
+  /** Live mode: LLM's side-question classification (validated). */ side?: unknown;
+  /** Live mode: with side 'doc_help', which document (validated against the KB). */ sideDoc?: unknown;
+};
 
 export type EngineResponse = {
   text: string;
@@ -40,25 +46,19 @@ export type EngineResponse = {
 
 export type TurnResult = { state: SessionState; response: EngineResponse; extraction: Extraction; rejected: string[] };
 
-const CRITICAL = (a: Action) => a.type === 'set_location' && !!a.district ? 'district' : a.type === 'set_household_size' ? 'size' : null;
-
-/** Merge LLM proposals into rule actions. Rule results win; a conflicting critical proposal is reported. */
-export function mergeProposals(rule: Action[], proposals: unknown[] = []): { actions: Action[]; conflicts: string[] } {
-  const actions = [...rule];
-  const conflicts: string[] = [];
+/**
+ * Merge Live-AI proposals with the rules (spec 015 AC-33): Claude leads. Valid proposals replace the rules'
+ * data actions; rule-only bookkeeping (go back, confirm review) is kept. Invalid proposals are dropped.
+ */
+export function mergeProposals(rule: Action[], proposals: unknown[] = []): { actions: Action[]; llm: Action[] } {
+  const llm: Action[] = [];
   for (const p of proposals) {
     const parsed = Action.safeParse(p);
     if (!parsed.success || !LLM_ACTION_TYPES.has(parsed.data.type)) continue;
-    const a = parsed.data;
-    const key = CRITICAL(a);
-    const ruleSame = key ? rule.find((r) => CRITICAL(r) === key) : undefined;
-    if (ruleSame) {
-      if (JSON.stringify(ruleSame) !== JSON.stringify(a)) conflicts.push(key!);
-      continue;
-    }
-    if (!actions.some((r) => JSON.stringify(r) === JSON.stringify(a))) actions.push(a);
+    if (!llm.some((x) => JSON.stringify(x) === JSON.stringify(parsed.data))) llm.push(parsed.data);
   }
-  return { actions, conflicts };
+  if (!llm.length) return { actions: rule, llm };
+  return { actions: [...rule.filter((a) => !LLM_ACTION_TYPES.has(a.type)), ...llm], llm };
 }
 
 export function startSession(state: SessionState): { state: SessionState; response: EngineResponse } {
@@ -70,16 +70,39 @@ export function startSession(state: SessionState): { state: SessionState; respon
 }
 
 /** Side topics that are factual questions: answered by Saathi, not the chat (spec 017 AC-9). */
-const HANDOFF: SideTopic[] = ['time', 'where', 'entitlement', 'documents', 'helpline', 'phh', 'annexure', 'antyodaya', 'head'];
+// 'documents' is answered in the chat (AC-30): "what documents will you take?" is about this app too.
+const HANDOFF: SideTopic[] = ['time', 'where', 'entitlement', 'helpline', 'phh', 'annexure', 'antyodaya', 'head'];
+
+const BOT_WORDS = new Set(['aap', 'ap', 'apko', 'aapko', 'tum', 'tumhe', 'you', 'your', 'app', 'bot', 'haqsaathi', 'आप', 'आपको', 'तुम', 'तुम्हें', 'ऐप', 'हक़साथी', 'हकसाथी'].map(normaliseText));
+const ASK_WORDS = new Set(['kya', 'kaun', 'kaise', 'kyun', 'kitne', 'kitna', 'what', 'which', 'who', 'how', 'why', 'will', 'can', 'do', 'does', 'are', 'is', 'क्या', 'कौन', 'कैसे', 'क्यों', 'कितने', 'कितना'].map(normaliseText));
+/** "aap ye kaise karte ho?", "can you …?": addressed to the bot and phrased as a question. */
+export function looksLikeAppQuestion(text: string): boolean {
+  const toks = normaliseText(text).split(' ');
+  return toks.some((t) => BOT_WORDS.has(t) || L.YOUR.has(t)) && (text.trim().endsWith('?') || toks.some((t) => ASK_WORDS.has(t)));
+}
 
 export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext): TurnResult {
   let s: SessionState = { ...state, turn: state.turn + 1, updatedAt: ctx.now };
   const prevQ = state.pending?.questionId ?? null;
   const prevWorkflow = state.workflow;
-  const ex = extractRules(input.text, s);
-  const { actions, conflicts } = mergeProposals(ex.actions, ctx.proposals);
-  const llmSide = SideTopic.safeParse(ctx.side);
-  const side = ex.side ?? (llmSide.success && llmSide.data !== 'repeat' ? llmSide.data : null);
+  const rules = extractRules(input.text, s);
+  // Spec 015 AC-33: with a key, Claude's reading leads; the rules fill in only when Claude saw nothing.
+  const merged = mergeProposals(rules.actions, ctx.proposals);
+  const llmSideP = SideTopic.safeParse(ctx.side);
+  const llmSide = llmSideP.success && llmSideP.data !== 'repeat' ? llmSideP.data : null;
+  const llmLeads = merged.llm.length > 0 || !!llmSide;
+  const SAFETY: SideTopic[] = ['privacy', 'repeat', 'recall']; // always answered from the rules
+  const unsupported = merged.llm.some((a) => a.type === 'set_intent' && a.workflow === 'unsupported');
+  const llmDoc = typeof ctx.sideDoc === 'string' && documentById(ctx.sideDoc) ? ctx.sideDoc : undefined;
+  const ex: Extraction = !llmLeads ? rules : {
+    ...rules,
+    side: rules.side && SAFETY.includes(rules.side) ? rules.side : llmSide,
+    sideDoc: llmSide === 'doc_help' ? llmDoc : rules.sideDoc,
+    otherService: unsupported,
+    notes: rules.notes.filter((n) => n !== 'capability' && n !== 'other_ration_service'),
+  };
+  const actions = llmLeads ? merged.actions.filter((a) => !(a.type === 'set_intent' && a.workflow === 'unsupported')) : rules.actions;
+  const side = ex.side === 'doc_help' && !ex.sideDoc ? null : ex.side;
   // Spec 017: the chat only collects and guides; factual questions go to Saathi.
   const handoff = (!!side && HANDOFF.includes(side))
     || (!side && actions.length === 0 && !ex.greeting && !ex.affirm && !ex.deny && !ex.unsure && detectIntent(input.text) !== null
@@ -134,7 +157,7 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
 
   if (handoff) parts.push(S.askSaathi);
   else if (side && side !== 'repeat') {
-    const ans = sideAnswer(side, s);
+    const ans = side === 'doc_help' && ex.sideDoc ? docHelp(ex.sideDoc, s) : sideAnswer(side, s);
     parts.push(ans.text);
     ans.facts.forEach((f) => facts.add(f));
   }
@@ -142,12 +165,15 @@ export function dispatch(state: SessionState, input: TurnInput, ctx: TurnContext
   const districtMissing = !districtSet && (rejected.includes('unknown_district') || ex.notes.includes('district_not_found'));
   if (districtMissing) parts.push(S.unknownDistrict);
   if (ex.notes.includes('age_out_of_range')) parts.push(S.ageOutOfRange);
-  if (conflicts.length) parts.push(S.conflict(conflicts.join(', '), '…', '…'));
 
   const reviewDenied = prevQ === 'review' && ex.deny && applied.length === 0;
   if (reviewDenied) parts.push(S.reviewDenied);
 
-  const understood = applied.length > 0 || !!side || handoff || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more' || n === 'capability');
+  // Context (spec 015 AC-31): a question to the bot that isn't about this app gets the scope reply (what I can help with),
+  // never a random answer and not "didn't understand". Nothing was extracted, so nothing is recorded.
+  const askedBot = applied.length === 0 && !side && !handoff && !ex.otherService && looksLikeAppQuestion(input.text);
+  if (askedBot) parts.push(S.app.outOfScope);
+  const understood = askedBot || applied.length > 0 || !!side || handoff || reviewDenied || ex.greeting || ex.otherService || ex.notes.some((n) => n === 'add_member_declined' || n === 'mismatch_more' || n === 'capability');
   const prevAttempts = state.pending?.attempts ?? 0;
   const attempts = !understood && q === prevQ ? prevAttempts + 1 : 0;
   const saidWhy = districtMissing;

@@ -153,5 +153,11 @@ export type Action = z.infer<typeof Action>;
 
 export const SideTopic = z.enum([
   'time', 'where', 'entitlement', 'documents', 'helpline', 'phh', 'annexure', 'antyodaya', 'head', 'privacy', 'repeat', 'help', 'offtopic', 'abuse', 'recall', 'next_steps',
+  // Questions about the app itself (spec 015 AC-30): answered in the chat, then the same question again.
+  'about', 'submit', 'data', 'progress',
+  // "agar passbook nahi hai to kya karu": what to do without a document (AC-32).
+  'doc_help',
+  // More questions about the app (AC-34).
+  'edit', 'result', 'app_cost', 'continue_later', 'voice_help', 'language',
 ]);
 export type SideTopic = z.infer<typeof SideTopic>;

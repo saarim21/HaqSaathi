@@ -139,6 +139,10 @@ export type NumberHit = { value: number; index: number; word: boolean };
  * Finds numbers. "do" counts as 2 only if `allowDo` (answering a count question) or
  * it is directly followed by a token in `countableNext` (a noun or relation).
  */
+/** "do you…", "do I…": a question verb, not two. */
+const EN_DO_AFTER = new Set(['you', 'u', 'i', 'we', 'they', 'not']);
+const EN_DO_BEFORE = new Set(['i', 'you', 'we', 'they', 'will', 'to', 'can', 'should', 'would', 'did', 'does', 'what', 'how', 'please', 'dont']);
+
 export function findNumbers(tokens: string[], opts: { allowDo?: boolean; countableNext?: Set<string> } = {}): NumberHit[] {
   const hits: NumberHit[] = [];
   tokens.forEach((tok, i) => {
@@ -151,7 +155,8 @@ export function findNumbers(tokens: string[], opts: { allowDo?: boolean; countab
       const next = tokens[i + 1];
       const prev = tokens[i - 1];
       const followedByCountable = !!next && !!opts.countableNext?.has(next);
-      const verbContext = prev === 'kar' || prev === 'kr' || prev === 'de' || prev === 'bata' || prev === 'hata';
+      // Hindi "kar do", English "will you do" / "I do": a verb, not two.
+      const verbContext = prev === 'kar' || prev === 'kr' || prev === 'de' || prev === 'bata' || prev === 'hata' || EN_DO_BEFORE.has(prev) || EN_DO_AFTER.has(next);
       if (!(followedByCountable || (opts.allowDo && !verbContext))) return;
     }
     hits.push({ value: v, index: i, word: true });

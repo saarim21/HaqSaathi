@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getAnthropicKey, onAnthropicKeyChange } from './byok';
 
 export type ServerConfig = {
   llm: { provider: string; key: 'set' | 'not_set' | 'invalid_key'; adapterBuilt: boolean };
@@ -19,6 +20,9 @@ export function useConfig() {
       .finally(() => { clearTimeout(t); setLoaded(true); });
     return () => { clearTimeout(t); ctl.abort(); };
   }, []);
-  const liveAvailable = !!config && config.llm.key === 'set' && config.llm.adapterBuilt;
+  // Spec 020: the user's own key also enables Live AI (the server still decides per request).
+  const [ownKey, setOwnKey] = useState(() => !!getAnthropicKey());
+  useEffect(() => onAnthropicKeyChange(() => setOwnKey(!!getAnthropicKey())), []);
+  const liveAvailable = !!config && config.llm.adapterBuilt && (config.llm.key === 'set' || ownKey);
   return { config, loaded, liveAvailable };
 }

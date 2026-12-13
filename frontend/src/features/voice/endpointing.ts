@@ -8,6 +8,18 @@ export const HOLD_MS = 3000;
 export const EASY_SILENCE_MS = 3000;
 export const EASY_HOLD_MS = 4500;
 
+/** After the browser says speech ended (or every word is final): the person has already paused. */
+export const END_MS = 800;
+export const EASY_END_MS = 1500;
+
+const holds = (text: string) => HOLD.has((text.trim().toLowerCase().split(/\s+/).pop() ?? '').replace(/[.,!?।]/g, ''));
+
+/** Wait after speech ended: short, unless the last word says more is coming. */
+export function endDelay(text: string, easy = false): number {
+  if (holds(text)) return easy ? EASY_HOLD_MS : HOLD_MS;
+  return easy ? EASY_END_MS : END_MS;
+}
+
 export function silenceDelay(text: string, easy = false): number {
   const last = text.trim().toLowerCase().split(/\s+/).pop() ?? '';
   const hold = HOLD.has(last.replace(/[.,!?।]/g, ''));
