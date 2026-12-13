@@ -105,6 +105,7 @@ export const EXISTING_CARD_CUES = lex(['maujooda', 'maujuda', 'maujude', 'maujoo
 export const NEW_WORDS = lex(['naya', 'nayi', 'new', 'नया', 'नई', 'नयी']);
 // Other government services: HaqSaathi only handles ration cards for now.
 export const OTHER_SERVICE_PHRASES = [
+  'ticket', 'train', 'flight', 'recharge', 'टिकट', 'ट्रेन', 'रिचार्ज',
   'pension', 'पेंशन', 'gas connection', 'gas cylinder', 'gas', 'गैस', 'ujjwala', 'उज्ज्वला', 'bijli connection', 'bijli', 'बिजली', 'kisan', 'pm kisan', 'किसान',
   'scholarship', 'chhatravritti', 'छात्रवृत्ति', 'awas', 'awas yojana', 'आवास', 'ayushman', 'आयुष्मान', 'loan', 'लोन', 'naukri', 'job', 'नौकरी', 'mnrega', 'manrega', 'मनरेगा', 'job card',
   'pan card', 'पैन कार्ड', 'voter id', 'voter card', 'वोटर', 'passport', 'पासपोर्ट', 'driving licence', 'driving license', 'licence', 'birth certificate', 'janm praman', 'जन्म प्रमाण',
@@ -112,7 +113,11 @@ export const OTHER_SERVICE_PHRASES = [
   'bank khata kholna', 'bank account kholna', 'khata kholna', 'खाता खोलना',
 ].map(normaliseText);
 /** A request cue, so "bijli bill hai" (a residence proof) is not mistaken for a service request. */
-export const REQUEST_CUES = lex(['chahiye', 'chahie', 'chahte', 'chahti', 'chahta', 'banwana', 'banwani', 'banana', 'apply', 'kaise', 'karna', 'karwana', 'madad', 'help', 'want', 'need', 'चाहिए', 'चाहते', 'चाहती', 'बनवाना', 'कैसे', 'करना', 'करवाना', 'मदद', 'लेना', 'lena', 'milega', 'मिलेगा']);
+/** Changes to an existing ration card that this app doesn't do (spec 015 AC-24). */
+export const RATION_OTHER = lex(['kho', 'khoya', 'khoyi', 'khogaya', 'lost', 'galat', 'wrong', 'sudhar', 'sudharna', 'correction', 'correct', 'update', 'duplicate', 'transfer', 'cancel', 'surrender', 'renew', 'renewal', 'band', 'खो', 'खोया', 'गलत', 'सुधार', 'सुधारना', 'अपडेट', 'रद्द', 'बंद']);
+export const CAPABILITY_PHRASES = ['what can you do', 'what do you do', 'who are you', 'what is this', 'kya kar sakte', 'kya karte ho', 'aap kya karte', 'aap kaun', 'tum kaun', 'kaun ho', 'आप क्या करते', 'आप कौन', 'क्या कर सकते'].map(normaliseText);
+export const HELP_ONLY = new Set(['help', 'help me', 'please help', 'madad', 'madad karo', 'madad chahiye', 'help karo', 'help chahiye', 'मदद', 'मदद करो', 'मदद चाहिए'].map(normaliseText));
+export const REQUEST_CUES = lex(['book', 'booking', 'dilao', 'dila', 'karo', 'karwa', 'दिलाओ', 'करो', 'chahiye', 'chahie', 'chahte', 'chahti', 'chahta', 'banwana', 'banwani', 'banana', 'apply', 'kaise', 'karna', 'karwana', 'madad', 'help', 'want', 'need', 'चाहिए', 'चाहते', 'चाहती', 'बनवाना', 'कैसे', 'करना', 'करवाना', 'मदद', 'लेना', 'lena', 'milega', 'मिलेगा']);
 /** Greetings: only counted at the start of an utterance ("main hi hoon" is not a greeting). */
 export const GREETING_PHRASES = ['hello', 'helo', 'hallo', 'hi', 'hii', 'hey', 'namaste', 'namaskar', 'namastey', 'pranam', 'parnam', 'salaam', 'salam', 'adaab', 'ram ram', 'jai ram ji ki', 'good morning', 'good afternoon', 'good evening', 'नमस्ते', 'नमस्कार', 'प्रणाम', 'सलाम', 'आदाब', 'राम राम', 'हेलो', 'हैलो', 'हाय'].map(normaliseText);
 

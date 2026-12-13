@@ -156,6 +156,11 @@ export function ackText(actions: Action[], state: SessionState, prevQ: string | 
   if (added.length) parts.push(S.ack.added(added.map((a) => relationLabel((a as { relation: Relation }).relation, lang)).join(', ')));
   const docs = new Set(actions.flatMap((a) => (a.type === 'set_document_status' ? [a.docId] : []))).size;
   if (docs > 1) parts.push(S.ack.docs(docs));
+  // AC-29: a document changed while another one is asked ("sorry, I do have the passbook") is named.
+  const single = docs === 1 ? actions.find((a): a is Extract<Action, { type: 'set_document_status' }> => a.type === 'set_document_status') : undefined;
+  if (single && prevQ !== `doc:${single.docId}` && (single.status === 'available' || !prevQ?.startsWith('doc:'))) {
+    parts.push(S.ack.doc(documentById(single.docId)!.label[lang], single.status));
+  }
   if (actions.some((a) => a.type === 'confirm_review')) return '';
   return parts.length ? parts.join(lang === 'hi' ? '। ' : '. ') + (lang === 'hi' ? '।' : '.') : '';
 }

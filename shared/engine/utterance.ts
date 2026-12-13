@@ -41,6 +41,8 @@ const isNum = (t: string) => findNumbers([t], { allowDo: true }).length > 0;
 
 /** Merge "before <marker> after": a short fix replaces the matching part of `before`, a long one replaces all of it. */
 function applyCorrection(before: string[], after: string[]): string[] {
+  // "Patna, actually not Gaya": the part after retracts an alternative; what came before stands (spec 015 AC-26).
+  if (after[0] === 'not' && before.length) return before;
   if (after.length >= 3 && !isNum(after[0])) return after;
   if (isNum(after[0])) {
     const i = before.map(isNum).lastIndexOf(true);
